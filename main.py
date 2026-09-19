@@ -1,3 +1,4 @@
+import random
 import tkinter as tk
 from tkinter import ttk
 import numpy as np
@@ -9,42 +10,43 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from matplotlib.colors import to_rgb
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
-import random
 
 
-# ---------- Утилиты ----------
-def rotation_matrix_3d(axis: str, angle_deg: float) -> np.ndarray:
-    """Матрица поворота вокруг оси X/Y/Z."""
-    a = np.radians(angle_deg)
-    c, s = np.cos(a), np.sin(a)
-    if axis == "x":
-        return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
-    if axis == "y":
-        return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+def random_rotation_3d():
+    u1, u2, u3 = np.random.rand(3)
+    q = np.array(
+        [
+            np.sqrt(1 - u1) * np.sin(2 * np.pi * u2),
+            np.sqrt(1 - u1) * np.cos(2 * np.pi * u2),
+            np.sqrt(u1) * np.sin(2 * np.pi * u3),
+            np.sqrt(u1) * np.cos(2 * np.pi * u3),
+        ]
+    )
+    w, x, y, z = q
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ]
+    )
 
 
-def random_rotation_3d() -> np.ndarray:
-    """Случайный поворот: три случайных угла по трём осям."""
-    R = np.eye(3)
-    for axis in ("x", "y", "z"):
-        R = rotation_matrix_3d(axis, random.uniform(-180, 180)) @ R
-    return R
-
-
-# ---------- 3D часть ----------
 class Part3D(tk.Frame):
     COLORS = {"X": "#e74c3c", "Y": "#27ae60", "Z": "#2980b9"}
 
     def __init__(self, master):
         super().__init__(master, bg="#f5f6fa")
-        self.is_right = True  # правильный ответ
+        self.is_right = True
         self.rotation = np.eye(3)
         self.answered = False
+        self.v_local = {}  # направления осей в базовой системе
+        self.cam_local = np.array([0.0, 0.0, 1.0])
 
         self._build_ui()
         self.new_round()
 
+    # ------------------------------------------------------------------ UI
     def _build_ui(self):
         header = tk.Label(
             self,
@@ -55,13 +57,22 @@ class Part3D(tk.Frame):
         )
         header.pack(pady=(10, 5))
 
-        # График
         self.fig = Figure(figsize=(5, 5), dpi=100)
         self.ax = self.fig.add_subplot(111, projection="3d")
+
+        try:
+            self.ax.computed_zorder = False
+        except AttributeError:
+            pass
+
         self.canvas = FigureCanvasTkAgg(self.fig, master=self)
         self.canvas.get_tk_widget().pack(pady=5)
 
-        # Кнопки ответа
+        # >>> Реакция на вращение мышью.
+        # Событие срабатывает при отпускании кнопки — именно тогда
+        # elev/azim уже пересчитаны matplotlib'ом.
+        self.canvas.mpl_connect("button_release_event", self._on_mouse_release)
+
         btns = tk.Frame(self, bg="#f5f6fa")
         btns.pack(pady=10)
         self.btn_right = ttk.Button(
@@ -80,66 +91,177 @@ class Part3D(tk.Frame):
 
         ttk.Button(self, text="Новый раунд", command=self.new_round).pack(pady=5)
 
-    def new_round_old(self):
+    # ------------------------------------------------------- реакция на мышь
+    def _on_mouse_release(self, event):
+        # Срабатывает и после ответа на вопрос — просто перерисовываем сцену,
+        # ничего в состоянии раунда не меняем.
+        self._render()
+
+    # ------------------------------------------------------------ геометрия
+    def _camera_dir_local(self):
+        elev = np.radians(self.ax.elev)
+        azim = np.radians(self.ax.azim)
+        cam_world = np.array(
+            [
+                np.cos(elev) * np.cos(azim),
+                np.cos(elev) * np.sin(azim),
+                np.sin(elev),
+            ]
+        )
+        return self.rotation.T @ cam_world
+
+    def _occluded_by(self, p_local, plane):
+        n = plane["n"]
+        s = plane["s"]
+        d = self.cam_local
+
+        if p_local[n] * d[n] >= 0:
+            return False
+        if abs(d[n]) < 1e-9:
+            return False
+
+        u = -p_local[n] / d[n]
+        if u <= 0:
+            return False
+        q = p_local + u * d
+
+        for i in range(3):
+            if i != n and abs(q[i]) > s:
+                return False
+        return True
+
+    # -------------------------------------------------------------- раунд
+    def new_round(self):
         self.answered = False
         self.is_right = random.choice([True, False])
         self.rotation = random_rotation_3d()
 
-        # Базовая (правая) система
-        axes = {
-            "X": np.array([1, 0, 0]),
-            "Y": np.array([0, 1, 0]),
-            "Z": np.array([0, 0, 1]),
+        v = {
+            "X": np.array([1.0, 0.0, 0.0]),
+            "Y": np.array([0.0, 1.0, 0.0]),
+            "Z": np.array([0.0, 0.0, 1.0]),
         }
         if not self.is_right:
-            # Левая система: инвертируем ось Z (зеркальное отражение)
-            axes["Z"] = -axes["Z"]
-
-        # Применяем поворот
-        for k in axes:
-            axes[k] = self.rotation @ axes[k]
-
-        self.ax.clear()
-        for name, v in axes.items():
-            self.ax.quiver(
-                0,
-                0,
-                0,
-                v[0],
-                v[1],
-                v[2],
-                color=self.COLORS[name],
-                arrow_length_ratio=0.15,
-                linewidth=3,
-            )
-            self.ax.text(
-                v[0] * 1.15,
-                v[1] * 1.15,
-                v[2] * 1.15,
-                name,
-                color=self.COLORS[name],
-                fontsize=14,
-                fontweight="bold",
-            )
-
-        self.ax.set_xlim(-1.5, 1.5)
-        self.ax.set_ylim(-1.5, 1.5)
-        self.ax.set_zlim(-1.5, 1.5)
-        self.ax.set_box_aspect([1, 1, 1])
-        self.ax.set_axis_off()
-        self.ax.set_title("Определите ориентацию системы", fontsize=10)
+            v["Z"] = -v["Z"]
+        self.v_local = v
 
         self.status.config(text="Ваш ответ?", fg="#34495e")
         self.btn_right.config(state="normal")
         self.btn_left.config(state="normal")
-        self.canvas.draw()
 
+        self._render()
+
+    # -------------------------------------------------------------- рендер
+    def _render(self):
+        # Обновляем направление камеры на каждом рендере —
+        # в этом и состоит реакция на вращение мышью.
+        self.cam_local = self._camera_dir_local()
+
+        self.ax.clear()
+        try:
+            self.ax.computed_zorder = False
+        except AttributeError:
+            pass
+
+        s = 0.85
+        planes = [
+            {"n": 2, "tint": "#fff350", "s": s},  # XY
+            # {"n": 0, "tint": "#ff9ff3", "s": s}, # YZ
+            # {"n": 1, "tint": "#7bed9f", "s": s}, # ZX
+        ]
+
+        for plane in planes:
+            self._draw_plane(plane)
+        for name, v in self.v_local.items():
+            self._draw_axis(name, v, planes)
+
+        self.ax.set_xlim(-1.5, 1.5)
+        self.ax.set_ylim(-1.5, 1.5)
+        self.ax.set_zlim(-1.5, 1.5)
+        self.ax.set_axis_off()
+        try:
+            self.ax.set_box_aspect((1, 1, 1))
+        except AttributeError:
+            pass
+        self.ax.set_title("Определите ориентацию системы", fontsize=10)
+
+        self.canvas.draw_idle()
+
+    def _draw_plane(self, plane):
+        s, n = plane["s"], plane["n"]
+        if n == 0:
+            corners = [(0, -s, -s), (0, s, -s), (0, s, s), (0, -s, s)]
+        elif n == 1:
+            corners = [(-s, 0, -s), (s, 0, -s), (s, 0, s), (-s, 0, s)]
+        else:
+            corners = [(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)]
+
+        rotated = [self.rotation @ np.asarray(c, dtype=float) for c in corners]
+        poly = Poly3DCollection(
+            [rotated],
+            facecolor=plane["tint"],
+            edgecolor=plane["tint"],
+            alpha=0.5,
+            linewidths=0.3,
+            zorder=1,
+        )
+        self.ax.add_collection3d(poly)
+
+    def _draw_axis(self, name, v_local, planes, n_samples=40):
+        R = self.rotation
+        base_rgb = np.array(to_rgb(self.COLORS[name]))
+
+        ts = np.linspace(0.0, 1.0, n_samples + 1)
+        pts_world = np.array([R @ (t * v_local) for t in ts])
+
+        seg_colors = []
+        for i in range(n_samples):
+            t_mid = 0.5 * (ts[i] + ts[i + 1])
+            p_local = t_mid * v_local
+            color = base_rgb.copy()
+            for plane in planes:
+                if self._occluded_by(p_local, plane):
+                    tint = np.array(to_rgb(plane["tint"]))
+                    color = 0.55 * color + 0.45 * tint
+            seg_colors.append(color)
+
+        segments = [[pts_world[i], pts_world[i + 1]] for i in range(n_samples)]
+        lc = Line3DCollection(segments, colors=seg_colors, linewidth=3, zorder=10)
+        self.ax.add_collection3d(lc)
+
+        tip = R @ v_local
+        tail = R @ (0.85 * v_local)
+        self.ax.quiver(
+            tail[0],
+            tail[1],
+            tail[2],
+            (tip - tail)[0],
+            (tip - tail)[1],
+            (tip - tail)[2],
+            color=seg_colors[-1],
+            arrow_length_ratio=0.7,
+            linewidth=3,
+            zorder=10,
+        )
+
+        lp = R @ (1.18 * v_local)
+        self.ax.text(
+            lp[0],
+            lp[1],
+            lp[2],
+            name,
+            color=self.COLORS[name],
+            fontsize=14,
+            fontweight="bold",
+            zorder=11,
+        )
+
+    # -------------------------------------------------------------- логика
     def check(self, user_says_right: bool):
         if self.answered:
             return
         self.answered = True
-        correct = user_says_right == self.is_right
-        if correct:
+        if user_says_right == self.is_right:
             self.status.config(text="✔ Верно!", fg="#27ae60")
         else:
             real = "правая" if self.is_right else "левая"
@@ -148,104 +270,6 @@ class Part3D(tk.Frame):
             )
         self.btn_right.config(state="disabled")
         self.btn_left.config(state="disabled")
-
-    def new_round(self):
-        self.answered = False
-        self.is_right = random.choice([True, False])
-        self.rotation = random_rotation_3d()
-
-        # Базовая (правая) система
-        axes = {
-            "X": np.array([1.0, 0.0, 0.0]),
-            "Y": np.array([0.0, 1.0, 0.0]),
-            "Z": np.array([0.0, 0.0, 1.0]),
-        }
-        if not self.is_right:
-            # Левая система: инвертируем ось Z
-            axes["Z"] = -axes["Z"]
-
-        # Применяем поворот ко всем осям
-        for k in axes:
-            axes[k] = self.rotation @ axes[k]
-
-        self.ax.clear()
-
-        # -----------------------------------------------------------
-        # 1. ПОЛУПРОЗРАЧНЫЕ КООРДИНАТНЫЕ ПЛОСКОСТИ
-        # -----------------------------------------------------------
-        # Рисуем ДО осей, чтобы стрелки оказались «поверх» плоскостей.
-        # Размер плоскости — чуть меньше длины стрелок, чтобы не мешать.
-        s = 0.85
-
-        # Плоскости задаются в базовой системе, потом поворачиваем каждую
-        # точку угла той же матрицей поворота, что и оси.
-        plane_defs = [
-            # XY-плоскость (⊥ Z) — синеватая, в тон оси Z
-            ([(0, 0, 0), (s, 0, 0), (s, s, 0), (0, s, 0)], "#2980b9"),
-            # YZ-плоскость (⊥ X) — красноватая, в тон оси X
-            # ([(0, 0, 0), (0, s, 0), (0, s, s), (0, 0, s)], "#e74c3c"),
-            # # ZX-плоскость (⊥ Y) — зеленоватая, в тон оси Y
-            # ([(0, 0, 0), (s, 0, 0), (s, 0, s), (0, 0, s)], "#27ae60"),
-        ]
-
-        for corners, color in plane_defs:
-            rotated = [self.rotation @ np.asarray(c, dtype=float) for c in corners]
-            poly = Poly3DCollection(
-                [rotated],
-                facecolor=color,
-                edgecolor=color,
-                alpha=0.08,  # едва заметная заливка
-                linewidths=0.7,  # тонкий контур квадрата
-            )
-            self.ax.add_collection3d(poly)
-
-        # -----------------------------------------------------------
-        # 3. ОСИ
-        # -----------------------------------------------------------
-        for name, v in axes.items():
-            self.ax.quiver(
-                0,
-                0,
-                0,
-                v[0],
-                v[1],
-                v[2],
-                color=self.COLORS[name],
-                arrow_length_ratio=0.15,
-                linewidth=3,
-            )
-            self.ax.text(
-                v[0] * 1.18,
-                v[1] * 1.18,
-                v[2] * 1.18,
-                name,
-                color=self.COLORS[name],
-                fontsize=14,
-                fontweight="bold",
-            )
-
-        # -----------------------------------------------------------
-        # 4. ОФОРМЛЕНИЕ СЦЕНЫ
-        # -----------------------------------------------------------
-        self.ax.set_xlim(-1.5, 1.5)
-        self.ax.set_ylim(-1.5, 1.5)
-        self.ax.set_zlim(-1.5, 1.5)
-
-        # Скрываем «родные» оси matplotlib, чтобы они не мешали
-        self.ax.set_axis_off()
-
-        # Одинаковый масштаб по всем осям (иначе куб «расплющится»)
-        try:
-            self.ax.set_box_aspect((1, 1, 1))
-        except AttributeError:
-            pass
-
-        self.ax.set_title("Определите ориентацию системы", fontsize=10)
-
-        self.status.config(text="Ваш ответ?", fg="#34495e")
-        self.btn_right.config(state="normal")
-        self.btn_left.config(state="normal")
-        self.canvas.draw()
 
 
 # ---------- 2D часть ----------
