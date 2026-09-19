@@ -34,7 +34,7 @@ class Frame3D(tk.Frame):
     COLORS = {"X": "#e74c3c", "Y": "#27ae60", "Z": "#2980b9"}
 
     def __init__(self, master):
-        super().__init__(master, bg="#f5f6fa")
+        super().__init__(master)
         self.is_right = True
         self.rotation = np.eye(3)
         self.answered = False
@@ -44,15 +44,8 @@ class Frame3D(tk.Frame):
         self._build_ui()
         self.new_round()
 
-    # ------------------------------------------------------------------ UI
     def _build_ui(self):
-        header = tk.Label(
-            self,
-            text="Часть 1. Трёхмерная система координат",
-            font=("Segoe UI", 14, "bold"),
-            bg="#f5f6fa",
-            fg="#2c3e50",
-        )
+        header = tk.Label(self, text="Часть 1. Трёхмерная система координат")
         header.pack(pady=(10, 5))
 
         self.fig = Figure(figsize=(5, 5), dpi=100)
@@ -69,7 +62,7 @@ class Frame3D(tk.Frame):
         # >>> Реакция на вращение мышью.
         # Событие срабатывает при отпускании кнопки — именно тогда
         # elev/azim уже пересчитаны matplotlib'ом.
-        self.canvas.mpl_connect("button_release_event", self._on_mouse_release)
+        self.canvas.mpl_connect("motion_notify_event", self._on_mouse_release)
 
         btns = tk.Frame(self, bg="#f5f6fa")
         btns.pack(pady=10)
@@ -254,17 +247,14 @@ class Frame3D(tk.Frame):
             zorder=11,
         )
 
-    # -------------------------------------------------------------- логика
     def check(self, user_says_right: bool):
         if self.answered:
             return
         self.answered = True
+        real = "правая" if self.is_right else "левая"
         if user_says_right == self.is_right:
-            self.status.config(text="✔ Верно!", fg="#27ae60")
+            self.status.config(text=f"верно, {real}", fg="#27ae60")
         else:
-            real = "правая" if self.is_right else "левая"
-            self.status.config(
-                text=f"✘ Неверно. Правильный ответ: {real}.", fg="#c0392b"
-            )
+            self.status.config(text=f"неверно. правильный ответ: {real}.", fg="#c0392b")
         self.btn_right.config(state="disabled")
         self.btn_left.config(state="disabled")

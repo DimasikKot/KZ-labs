@@ -8,7 +8,7 @@ class Frame2D(tk.Frame):
     COLORS = {"X": "#e74c3c", "Y": "#27ae60"}
 
     def __init__(self, master):
-        super().__init__(master, bg="#f5f6fa")
+        super().__init__(master)
         self.is_right = True
         self.answered = False
 
@@ -16,26 +16,13 @@ class Frame2D(tk.Frame):
         self.new_round()
 
     def _build_ui(self):
-        header = tk.Label(
-            self,
-            text="Часть 2. Двумерная система координат",
-            font=("Segoe UI", 14, "bold"),
-            bg="#f5f6fa",
-            fg="#2c3e50",
-        )
+        header = tk.Label(self, text="Часть 2. Двумерная система координат")
         header.pack(pady=(10, 5))
 
-        self.cv = tk.Canvas(
-            self,
-            width=420,
-            height=420,
-            bg="white",
-            highlightthickness=1,
-            highlightbackground="#bdc3c7",
-        )
+        self.cv = tk.Canvas(self, width=420, height=420)
         self.cv.pack(pady=5)
 
-        btns = tk.Frame(self, bg="#f5f6fa")
+        btns = tk.Frame(self)
         btns.pack(pady=10)
         self.btn_right = ttk.Button(
             btns, text="Правая", width=15, command=lambda: self.check(True)
@@ -52,6 +39,18 @@ class Frame2D(tk.Frame):
         self.status.pack(pady=5)
 
         ttk.Button(self, text="Новый раунд", command=self.new_round).pack(pady=5)
+
+    def check(self, user_says_right: bool):
+        if self.answered:
+            return
+        self.answered = True
+        real = "правая" if self.is_right else "левая"
+        if user_says_right == self.is_right:
+            self.status.config(text=f"верно, {real}", fg="#27ae60")
+        else:
+            self.status.config(text=f"неверно. правильный ответ: {real}.", fg="#c0392b")
+        self.btn_right.config(state="disabled")
+        self.btn_left.config(state="disabled")
 
     def new_round(self):
         self.answered = False
@@ -103,17 +102,3 @@ class Frame2D(tk.Frame):
         self.status.config(text="Ваш ответ?", fg="#34495e")
         self.btn_right.config(state="normal")
         self.btn_left.config(state="normal")
-
-    def check(self, user_says_right: bool):
-        if self.answered:
-            return
-        self.answered = True
-        if user_says_right == self.is_right:
-            self.status.config(text="✔ Верно!", fg="#27ae60")
-        else:
-            real = "правая" if self.is_right else "левая"
-            self.status.config(
-                text=f"✘ Неверно. Правильный ответ: {real}.", fg="#c0392b"
-            )
-        self.btn_right.config(state="disabled")
-        self.btn_left.config(state="disabled")
