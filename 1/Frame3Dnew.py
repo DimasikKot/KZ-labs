@@ -160,7 +160,6 @@ class Frame3Dnew(tk.Frame):
             self.ax.set_box_aspect((1, 1, 1))
         except AttributeError:
             pass
-        self.ax.set_title("Определите ориентацию системы", fontsize=10)
 
         self.canvas.draw_idle()
 

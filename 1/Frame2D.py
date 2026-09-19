@@ -69,10 +69,6 @@ class Frame2D(tk.Frame):
             ey = -ey
 
         self.cv.delete("all")
-        # сетка-ориентир
-        for gx in range(0, 421, 40):
-            self.cv.create_line(gx, 0, gx, 420, fill="#ecf0f1")
-            self.cv.create_line(0, gx, 420, gx, fill="#ecf0f1")
 
         def draw_axis(vec, color, label):
             x2 = cx + vec[0] * L

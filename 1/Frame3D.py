@@ -113,7 +113,6 @@ class Frame3D(tk.Frame):
         self.ax.set_zlim(-1.5, 1.5)
         self.ax.set_box_aspect([1, 1, 1])
         self.ax.set_axis_off()
-        self.ax.set_title("Определите ориентацию системы", fontsize=10)
 
         self.status.config(text="Ваш ответ?", fg="#34495e")
         self.btn_right.config(state="normal")
