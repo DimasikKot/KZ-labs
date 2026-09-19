@@ -31,6 +31,21 @@ def random_rotation_3d() -> np.ndarray:
         R = rotation_matrix_3d(axis, random.uniform(-180, 180)) @ R
     return R
 
+# Насколько сильно дальняя точка уходит в тень.
+DARKEN_STRENGTH = 0.85
+
+def light_from_view(ax, dist=2.2):
+    az, el = np.radians(ax.azim), np.radians(ax.elev)
+    forward = np.array([np.cos(el)*np.cos(az),
+                        np.cos(el)*np.sin(az),
+                        np.sin(el)])
+    cam = forward * dist
+    right = np.cross(forward, [0, 0, 1])
+    right /= max(np.linalg.norm(right), 1e-9)
+    up = np.cross(right, forward)
+    up /= max(np.linalg.norm(up), 1e-9)
+    return cam + up * 1.0 - right * 1.0     # свет = камера + up − right
+
 
 # ---------- 3D часть ----------
 class Part3D(tk.Frame):
@@ -80,60 +95,6 @@ class Part3D(tk.Frame):
 
         ttk.Button(self, text="Новый раунд", command=self.new_round).pack(pady=5)
 
-    def new_round_old(self):
-        self.answered = False
-        self.is_right = random.choice([True, False])
-        self.rotation = random_rotation_3d()
-
-        # Базовая (правая) система
-        axes = {
-            "X": np.array([1, 0, 0]),
-            "Y": np.array([0, 1, 0]),
-            "Z": np.array([0, 0, 1]),
-        }
-        if not self.is_right:
-            # Левая система: инвертируем ось Z (зеркальное отражение)
-            axes["Z"] = -axes["Z"]
-
-        # Применяем поворот
-        for k in axes:
-            axes[k] = self.rotation @ axes[k]
-
-        self.ax.clear()
-        for name, v in axes.items():
-            self.ax.quiver(
-                0,
-                0,
-                0,
-                v[0],
-                v[1],
-                v[2],
-                color=self.COLORS[name],
-                arrow_length_ratio=0.15,
-                linewidth=3,
-            )
-            self.ax.text(
-                v[0] * 1.15,
-                v[1] * 1.15,
-                v[2] * 1.15,
-                name,
-                color=self.COLORS[name],
-                fontsize=14,
-                fontweight="bold",
-            )
-
-        self.ax.set_xlim(-1.5, 1.5)
-        self.ax.set_ylim(-1.5, 1.5)
-        self.ax.set_zlim(-1.5, 1.5)
-        self.ax.set_box_aspect([1, 1, 1])
-        self.ax.set_axis_off()
-        self.ax.set_title("Определите ориентацию системы", fontsize=10)
-
-        self.status.config(text="Ваш ответ?", fg="#34495e")
-        self.btn_right.config(state="normal")
-        self.btn_left.config(state="normal")
-        self.canvas.draw()
-
     def check(self, user_says_right: bool):
         if self.answered:
             return
@@ -154,87 +115,114 @@ class Part3D(tk.Frame):
         self.is_right = random.choice([True, False])
         self.rotation = random_rotation_3d()
 
-        # Базовая (правая) система
         axes = {
             "X": np.array([1.0, 0.0, 0.0]),
             "Y": np.array([0.0, 1.0, 0.0]),
             "Z": np.array([0.0, 0.0, 1.0]),
         }
         if not self.is_right:
-            # Левая система: инвертируем ось Z
-            axes["Z"] = -axes["Z"]
+            axes["Z"] = -axes["Z"]  # зеркалим → левая система
 
-        # Применяем поворот ко всем осям
         for k in axes:
             axes[k] = self.rotation @ axes[k]
+
+        # -----------------------------------------------------------
+        # Собираем ВСЕ точки всех осей и считаем их расстояния до света.
+        # Нормируем в [0, 1] по минимуму и максимуму — именно это
+        # гарантирует, что контраст будет виден в каждом кадре.
+        # -----------------------------------------------------------
+        n_seg = 40
+        t_vals = np.linspace(0.0, 1.0, n_seg + 1)
+
+        light = light_from_view(self.ax)
+
+        all_pts = np.vstack([np.outer(t_vals, v) for v in axes.values()])
+        distances = np.linalg.norm(all_pts - light, axis=1)
+        d_min, d_max = float(distances.min()), float(distances.max())
+        spread = max(d_max - d_min, 1e-9)
+
+        def brightness(point):
+            d = float(np.linalg.norm(np.asarray(point) - light))
+            t = (d - d_min) / spread  # 0 = ближе всех к свету, 1 = дальше всех
+            return 1.0 - DARKEN_STRENGTH * t
 
         self.ax.clear()
 
         # -----------------------------------------------------------
-        # 1. ПОЛУПРОЗРАЧНЫЕ КООРДИНАТНЫЕ ПЛОСКОСТИ
-        # -----------------------------------------------------------
-        # Рисуем ДО осей, чтобы стрелки оказались «поверх» плоскостей.
-        # Размер плоскости — чуть меньше длины стрелок, чтобы не мешать.
-        s = 0.85
-
-        # Плоскости задаются в базовой системе, потом поворачиваем каждую
-        # точку угла той же матрицей поворота, что и оси.
-        plane_defs = [
-            # XY-плоскость (⊥ Z) — синеватая, в тон оси Z
-            ([(0, 0, 0), (s, 0, 0), (s, s, 0), (0, s, 0)], "#2980b9"),
-            # YZ-плоскость (⊥ X) — красноватая, в тон оси X
-            # ([(0, 0, 0), (0, s, 0), (0, s, s), (0, 0, s)], "#e74c3c"),
-            # # ZX-плоскость (⊥ Y) — зеленоватая, в тон оси Y
-            # ([(0, 0, 0), (s, 0, 0), (s, 0, s), (0, 0, s)], "#27ae60"),
-        ]
-
-        for corners, color in plane_defs:
-            rotated = [self.rotation @ np.asarray(c, dtype=float) for c in corners]
-            poly = Poly3DCollection(
-                [rotated],
-                facecolor=color,
-                edgecolor=color,
-                alpha=0.08,  # едва заметная заливка
-                linewidths=0.7,  # тонкий контур квадрата
-            )
-            self.ax.add_collection3d(poly)
-
-        # -----------------------------------------------------------
-        # 3. ОСИ
+        # Рисуем оси: каждая — набор коротких сегментов,
+        # цвет сегмента считается по расстоянию его середины до LIGHT.
         # -----------------------------------------------------------
         for name, v in axes.items():
+            rgb = np.asarray(to_rgb(self.COLORS[name]))
+
+            pts = np.outer(t_vals, v)
+            segs = np.stack([pts[:-1], pts[1:]], axis=1)
+            mids = 0.5 * (pts[:-1] + pts[1:])
+
+            seg_colors = [tuple(rgb * brightness(m)) for m in mids]
+
+            lc = Line3DCollection(segs, colors=seg_colors, linewidths=4.5)
+            self.ax.add_collection3d(lc)
+
+            # Наконечник — по яркости на конце стрелки
             self.ax.quiver(
-                0,
-                0,
-                0,
-                v[0],
-                v[1],
-                v[2],
-                color=self.COLORS[name],
-                arrow_length_ratio=0.15,
-                linewidth=3,
+                0.9 * v[0],
+                0.9 * v[1],
+                0.9 * v[2],
+                0.1 * v[0],
+                0.1 * v[1],
+                0.1 * v[2],
+                color=tuple(rgb * brightness(v)),
+                arrow_length_ratio=2.0,
+                linewidth=3.5,
             )
+
+            # Подпись оси — тоже притеняется
+            lp = v * 1.18
             self.ax.text(
-                v[0] * 1.18,
-                v[1] * 1.18,
-                v[2] * 1.18,
+                lp[0],
+                lp[1],
+                lp[2],
                 name,
-                color=self.COLORS[name],
+                color=tuple(rgb * brightness(lp)),
                 fontsize=14,
                 fontweight="bold",
             )
 
         # -----------------------------------------------------------
-        # 4. ОФОРМЛЕНИЕ СЦЕНЫ
+        # Сам источник света — звезда и подпись.
         # -----------------------------------------------------------
-        self.ax.set_xlim(-1.5, 1.5)
-        self.ax.set_ylim(-1.5, 1.5)
-        self.ax.set_zlim(-1.5, 1.5)
+        self.ax.scatter(
+            [light[0]],
+            [light[1]],
+            [light[2]], # type: ignore
+            color="#f1c40f",
+            edgecolors="#b7950b",
+            s=350,
+            marker="*",
+            linewidths=1.5,
+            depthshade=False,
+        )
+        self.ax.text(
+            light[0],
+            light[1],
+            light[2] + 0.22,
+            "свет",
+            color="#b7950b",
+            fontsize=10,
+            fontweight="bold",
+            ha="center",
+        )
 
-        # Скрываем «родные» оси matplotlib, чтобы они не мешали
+        # -----------------------------------------------------------
+        # Сцена
+        # -----------------------------------------------------------
+        R = 1.9  # запас, чтобы свет попал в кадр
+        self.ax.set_xlim(-R, R)
+        self.ax.set_ylim(-R, R)
+        self.ax.set_zlim(-R, R)
         self.ax.set_axis_off()
 
-        # Одинаковый масштаб по всем осям (иначе куб «расплющится»)
         try:
             self.ax.set_box_aspect((1, 1, 1))
         except AttributeError:
