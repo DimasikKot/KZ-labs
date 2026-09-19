@@ -7,6 +7,8 @@ matplotlib.use("TkAgg")
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from matplotlib.colors import to_rgb
+from mpl_toolkits.mplot3d.art3d import Line3DCollection
 import random
 
 
@@ -78,7 +80,7 @@ class Part3D(tk.Frame):
 
         ttk.Button(self, text="Новый раунд", command=self.new_round).pack(pady=5)
 
-    def new_round(self):
+    def new_round_old(self):
         self.answered = False
         self.is_right = random.choice([True, False])
         self.rotation = random_rotation_3d()
@@ -147,7 +149,7 @@ class Part3D(tk.Frame):
         self.btn_right.config(state="disabled")
         self.btn_left.config(state="disabled")
 
-    def new_round_old(self):
+    def new_round(self):
         self.answered = False
         self.is_right = random.choice([True, False])
         self.rotation = random_rotation_3d()
@@ -179,11 +181,11 @@ class Part3D(tk.Frame):
         # точку угла той же матрицей поворота, что и оси.
         plane_defs = [
             # XY-плоскость (⊥ Z) — синеватая, в тон оси Z
-            ([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], "#2980b9"),
+            ([(0, 0, 0), (s, 0, 0), (s, s, 0), (0, s, 0)], "#2980b9"),
             # YZ-плоскость (⊥ X) — красноватая, в тон оси X
-            ([(0, -s, -s), (0, s, -s), (0, s, s), (0, -s, s)], "#e74c3c"),
-            # ZX-плоскость (⊥ Y) — зеленоватая, в тон оси Y
-            ([(-s, 0, -s), (s, 0, -s), (s, 0, s), (-s, 0, s)], "#27ae60"),
+            # ([(0, 0, 0), (0, s, 0), (0, s, s), (0, 0, s)], "#e74c3c"),
+            # # ZX-плоскость (⊥ Y) — зеленоватая, в тон оси Y
+            # ([(0, 0, 0), (s, 0, 0), (s, 0, s), (0, 0, s)], "#27ae60"),
         ]
 
         for corners, color in plane_defs:
@@ -196,42 +198,6 @@ class Part3D(tk.Frame):
                 linewidths=0.7,  # тонкий контур квадрата
             )
             self.ax.add_collection3d(poly)
-
-        # -----------------------------------------------------------
-        # 2. ДУГА ОТ X К Y на плоскости XY (в базовой системе)
-        # -----------------------------------------------------------
-        # Идёт по окружности радиуса 0.6 от точки X к точке Y.
-        # Служит визуальной подсказкой для правила правой руки:
-        # «крутим пальцы вдоль дуги — куда смотрит большой палец?»
-        t = np.linspace(0, np.pi / 2, 60)
-        r_arc = 0.6
-        arc_base = np.vstack(
-            [r_arc * np.cos(t), r_arc * np.sin(t), np.zeros_like(t)]
-        )  # 3 × N
-        arc = self.rotation @ arc_base  # поворачиваем дугу
-
-        self.ax.plot(
-            arc[0],
-            arc[1],
-            arc[2],
-            color="#8e44ad",
-            linewidth=1.6,
-            linestyle="--",
-            alpha=0.8,
-        )
-
-        # Маленькая стрелочка в конце дуги (показывает направление X → Y)
-        self.ax.quiver(
-            arc[0, -3],
-            arc[1, -3],
-            arc[2, -3],
-            arc[0, -1] - arc[0, -3],
-            arc[1, -1] - arc[1, -3],
-            arc[2, -1] - arc[2, -3],
-            color="#8e44ad",
-            arrow_length_ratio=2.5,
-            linewidth=1.6,
-        )
 
         # -----------------------------------------------------------
         # 3. ОСИ
