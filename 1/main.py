@@ -2,8 +2,9 @@ import tkinter as tk
 from tkinter import ttk
 import matplotlib
 
-from Frame2D import Frame2D
 from Frame3D import Frame3D
+from Frame2D import Frame2D
+from Frame3Dnew import Frame3Dnew
 
 matplotlib.use("TkAgg")
 
@@ -22,6 +23,7 @@ class App(tk.Tk):
 
         nb.add(Frame3D(nb), text="3D")
         nb.add(Frame2D(nb), text="2D")
+        nb.add(Frame3Dnew(nb), text="3Dnew")
 
 
 if __name__ == "__main__":

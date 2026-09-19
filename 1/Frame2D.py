@@ -22,7 +22,7 @@ class Frame2D(tk.Frame):
         self.cv = tk.Canvas(self, width=420, height=420)
         self.cv.pack(pady=5)
 
-        btns = tk.Frame(self)
+        btns = tk.Frame(self, bg="#f5f6fa")
         btns.pack(pady=10)
         self.btn_right = ttk.Button(
             btns, text="Правая", width=15, command=lambda: self.check(True)
@@ -33,9 +33,7 @@ class Frame2D(tk.Frame):
         self.btn_right.grid(row=0, column=0, padx=5)
         self.btn_left.grid(row=0, column=1, padx=5)
 
-        self.status = tk.Label(
-            self, text="", font=("Segoe UI", 11, "bold"), bg="#f5f6fa"
-        )
+        self.status = tk.Label(self, text="")
         self.status.pack(pady=5)
 
         ttk.Button(self, text="Новый раунд", command=self.new_round).pack(pady=5)
@@ -52,21 +50,22 @@ class Frame2D(tk.Frame):
         self.btn_right.config(state="disabled")
         self.btn_left.config(state="disabled")
 
+
+    # основная логика 2д
     def new_round(self):
         self.answered = False
         self.is_right = random.choice([True, False])
         angle = random.uniform(0, 2 * np.pi)
 
         cx, cy = 210, 210
-        L = 140
+        L = 160
 
-        # В экранных координатах Y направлен вниз, поэтому знак Y инвертируем
-        # Базовая ориентация (правая): ось X -> вправо, ось Y -> вверх
-        ex = np.array([np.cos(angle), -np.sin(angle)])  # экранные координаты
-        ey = np.array([-np.sin(angle), -np.cos(angle)])  # повёрнутая "вверх"
+        # базовая правая: ось X -> вправо, ось Y -> вверх
+        ex = np.array([np.cos(angle), -np.sin(angle)])
+        ey = np.array([-np.sin(angle), -np.cos(angle)])
 
+        # зеркалим ось Y
         if not self.is_right:
-            # Левая: зеркалим ось Y
             ey = -ey
 
         self.cv.delete("all")
