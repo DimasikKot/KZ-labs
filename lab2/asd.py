@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import tkinter as tk
 from tkinter import filedialog, simpledialog, messagebox
 from PIL import Image, ImageTk
@@ -232,7 +231,7 @@ class ImageLabApp:
         canvas = tk.Canvas(top, width=pil.width, height=pil.height)
         canvas.pack()
         canvas.create_image(0, 0, anchor="nw", image=photo)
-        canvas.image = photo
+        canvas.image = photo # type: ignore
 
     def show_histogram_window(self, title, hist, color):
         top = tk.Toplevel(self.root)
