@@ -67,20 +67,30 @@ class ImageLabApp:
 
         panel = tk.Frame(self.root, padx=5, pady=5)
         panel.grid(row=0, column=1, sticky="ns")
+        panel.columnconfigure(0, weight=1, uniform="col")
+        panel.columnconfigure(1, weight=1, uniform="col")
 
-        tk.Button(
-            panel, text="Загрузить изображение", command=self.load_image, width=28
-        ).pack(fill="x", pady=2)
-        tk.Button(
-            panel, text="Сохранить текущее", command=self.save_image, width=28
-        ).pack(fill="x", pady=2)
-        tk.Button(
-            panel, text="Сбросить к исходному", command=self.reset_image, width=28
-        ).pack(fill="x", pady=2)
+        # верхние одиночные кнопки (на всю ширину панели, 2 столбца)
+        top_buttons = [
+            ("Загрузить изображение", self.load_image),
+            ("Ч/б, каналы и гистограммы", self.show_channels),
+            ("Сохранить текущее", self.save_image),
+            ("Профиль строки (исходное)", self.show_row_profile),
+            ("Сбросить к исходному", self.reset_image),
+            ("Карта контрастности", self.show_contrast_map),
+        ]
+        for i, (text, cmd) in enumerate(top_buttons):
+            tk.Button(panel, text=text, command=cmd).grid(
+                row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2
+            )
 
-        tk.Label(panel, text="Статистика под курсором:", anchor="w").pack(
-            fill="x", pady=(10, 0)
+        row = (len(top_buttons) + 1) // 2  # начинаем ниже кнопок
+
+        # статистика на всю ширину
+        tk.Label(panel, text="Статистика под курсором:", anchor="w").grid(
+            row=row, column=0, columnspan=2, sticky="ew", pady=(10, 0)
         )
+        row += 1
         tk.Label(
             panel,
             textvariable=self.stats_var,
@@ -89,26 +99,13 @@ class ImageLabApp:
             anchor="nw",
             relief="sunken",
             bg="white",
-        ).pack(fill="x", ipady=5)
+        ).grid(row=row, column=0, columnspan=2, sticky="ew", ipady=5)
+        row += 1
 
-        tk.Button(
-            panel,
-            text="Ч/б, каналы и гистограммы",
-            command=self.show_channels,
-            width=28,
-        ).pack(fill="x", pady=2)
-        tk.Button(
-            panel,
-            text="Профиль строки (исходное)",
-            command=self.show_row_profile,
-            width=28,
-        ).pack(fill="x", pady=2)
-        tk.Button(
-            panel, text="Карта контрастности", command=self.show_contrast_map, width=28
-        ).pack(fill="x", pady=2)
+        # группы в 2 столбца
+        groups = []  # список (title, builder)
 
         f1 = tk.LabelFrame(panel, text="Яркость: глобально / каналы")
-        f1.pack(fill="x", pady=4)
         tk.Button(
             f1, text="Яркость +10", command=lambda: self.adjust_brightness(10)
         ).pack(fill="x")
@@ -125,18 +122,18 @@ class ImageLabApp:
             tk.Button(
                 fr, text="-10", command=lambda i=idx: self.adjust_channel(i, -10)
             ).pack(side="left")
+        groups.append(f1)
 
         f2 = tk.LabelFrame(panel, text="Контрастность")
-        f2.pack(fill="x", pady=4)
         tk.Button(
             f2, text="Повысить (*1.2)", command=lambda: self.adjust_contrast(1.2)
         ).pack(fill="x")
         tk.Button(
             f2, text="Понизить (*0.8)", command=lambda: self.adjust_contrast(0.8)
         ).pack(fill="x")
+        groups.append(f2)
 
         f3 = tk.LabelFrame(panel, text="Негатив")
-        f3.pack(fill="x", pady=4)
         tk.Button(f3, text="Негатив всего", command=self.negative_all).pack(fill="x")
         for name, idx in [("R", 0), ("G", 1), ("B", 2)]:
             tk.Button(
@@ -144,9 +141,9 @@ class ImageLabApp:
                 text=f"Негатив {name}",
                 command=lambda i=idx: self.negative_channel(i),
             ).pack(fill="x")
+        groups.append(f3)
 
         f4 = tk.LabelFrame(panel, text="Обмен каналов")
-        f4.pack(fill="x", pady=4)
         tk.Button(f4, text="R <-> G", command=lambda: self.swap_channels(0, 1)).pack(
             fill="x"
         )
@@ -156,27 +153,32 @@ class ImageLabApp:
         tk.Button(f4, text="R <-> B", command=lambda: self.swap_channels(0, 2)).pack(
             fill="x"
         )
+        groups.append(f4)
 
         f5 = tk.LabelFrame(panel, text="Отражение")
-        f5.pack(fill="x", pady=4)
         tk.Button(f5, text="По горизонтали", command=self.mirror_horizontal).pack(
             fill="x"
         )
         tk.Button(f5, text="По вертикали", command=self.mirror_vertical).pack(fill="x")
+        groups.append(f5)
 
         f6 = tk.LabelFrame(panel, text="Удаление шума (размытие)")
-        f6.pack(fill="x", pady=4)
         tk.Button(f6, text="4-связность", command=lambda: self.blur(4)).pack(fill="x")
         tk.Button(f6, text="8-связность", command=lambda: self.blur(8)).pack(fill="x")
+        groups.append(f6)
 
-        f7 = tk.LabelFrame(panel, text="Собственная идея: гамма-коррекция")
-        f7.pack(fill="x", pady=4)
+        f7 = tk.LabelFrame(panel, text="Гамма-коррекция")
         tk.Button(
             f7, text="Gamma 0.5 (светлее)", command=lambda: self.gamma_correction(0.5)
         ).pack(fill="x")
         tk.Button(
             f7, text="Gamma 2.0 (темнее)", command=lambda: self.gamma_correction(2.0)
         ).pack(fill="x")
+        groups.append(f7)
+
+        # раскладываем группы по 2 в ряд
+        for i, grp in enumerate(groups):
+            grp.grid(row=row + i // 2, column=i % 2, sticky="nsew", padx=2, pady=4)
 
     # 1) загрузить изображение
     def load_image(self):
@@ -278,7 +280,6 @@ class ImageLabApp:
 
     d) (под интенсивностью отобразить) среднее 𝜇𝑊𝑝 и стандартное отклонение 𝑠𝑊𝑝;
     """
-
     def on_motion(self, event):
         if self.current_pixels is None:
             return
