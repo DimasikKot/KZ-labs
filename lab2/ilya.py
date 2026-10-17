@@ -63,7 +63,7 @@ class ImageLabApp:
         self.canvas.grid(row=0, column=0, sticky="nsew")
         hbar.grid(row=1, column=0, sticky="ew")
         vbar.grid(row=0, column=1, sticky="ns")
-        self.canvas.bind("<Button-1>", self.on_motion)
+        self.canvas.bind("<Button-1>", self.on_motion)  # Motion
 
         panel = tk.Frame(self.root, padx=5, pady=5)
         panel.grid(row=0, column=1, sticky="ns")
@@ -72,12 +72,12 @@ class ImageLabApp:
 
         # верхние одиночные кнопки (на всю ширину панели, 2 столбца)
         top_buttons = [
-            ("Загрузить изображение", self.load_image),
-            ("Ч/б, каналы и гистограммы", self.show_channels),
-            ("Сохранить текущее", self.save_image),
-            ("Профиль строки (исходное)", self.show_row_profile),
+            ("1) Загрузить изображение", self.load_image),
+            ("2) Ч/б, каналы и гистограммы", self.show_channels),
+            ("8) Сохранить текущее", self.save_image),
+            ("6) Профиль строки (исходное)", self.show_row_profile),
             ("Сбросить к исходному", self.reset_image),
-            ("Карта контрастности", self.show_contrast_map),
+            ("7) Карта контрастности", self.show_contrast_map),
         ]
         for i, (text, cmd) in enumerate(top_buttons):
             tk.Button(panel, text=text, command=cmd).grid(
@@ -87,7 +87,7 @@ class ImageLabApp:
         row = (len(top_buttons) + 1) // 2  # начинаем ниже кнопок
 
         # статистика на всю ширину
-        tk.Label(panel, text="Статистика под курсором:", anchor="w").grid(
+        tk.Label(panel, text="3) Статистика под курсором:", anchor="w").grid(
             row=row, column=0, columnspan=2, sticky="ew", pady=(10, 0)
         )
         row += 1
@@ -105,7 +105,7 @@ class ImageLabApp:
         # группы в 2 столбца
         groups = []  # список (title, builder)
 
-        f1 = tk.LabelFrame(panel, text="Яркость: глобально / каналы")
+        f1 = tk.LabelFrame(panel, text="5.a) Яркость: глобально / каналы")
         tk.Button(
             f1, text="Яркость +10", command=lambda: self.adjust_brightness(10)
         ).pack(fill="x")
@@ -124,7 +124,7 @@ class ImageLabApp:
             ).pack(side="left")
         groups.append(f1)
 
-        f2 = tk.LabelFrame(panel, text="Контрастность")
+        f2 = tk.LabelFrame(panel, text="5.b) Контрастность")
         tk.Button(
             f2, text="Повысить (*1.2)", command=lambda: self.adjust_contrast(1.2)
         ).pack(fill="x")
@@ -133,7 +133,7 @@ class ImageLabApp:
         ).pack(fill="x")
         groups.append(f2)
 
-        f3 = tk.LabelFrame(panel, text="Негатив")
+        f3 = tk.LabelFrame(panel, text="5.c) Негатив")
         tk.Button(f3, text="Негатив всего", command=self.negative_all).pack(fill="x")
         for name, idx in [("R", 0), ("G", 1), ("B", 2)]:
             tk.Button(
@@ -143,7 +143,7 @@ class ImageLabApp:
             ).pack(fill="x")
         groups.append(f3)
 
-        f4 = tk.LabelFrame(panel, text="Обмен каналов")
+        f4 = tk.LabelFrame(panel, text="5.d) Обмен каналов")
         tk.Button(f4, text="R <-> G", command=lambda: self.swap_channels(0, 1)).pack(
             fill="x"
         )
@@ -155,24 +155,24 @@ class ImageLabApp:
         )
         groups.append(f4)
 
-        f5 = tk.LabelFrame(panel, text="Отражение")
+        f5 = tk.LabelFrame(panel, text="5.e) Отражение")
         tk.Button(f5, text="По горизонтали", command=self.mirror_horizontal).pack(
             fill="x"
         )
         tk.Button(f5, text="По вертикали", command=self.mirror_vertical).pack(fill="x")
         groups.append(f5)
 
-        f6 = tk.LabelFrame(panel, text="Удаление шума (размытие)")
+        f6 = tk.LabelFrame(panel, text="5.f) Удаление шума (размытие)")
         tk.Button(f6, text="4-связность", command=lambda: self.blur(4)).pack(fill="x")
         tk.Button(f6, text="8-связность", command=lambda: self.blur(8)).pack(fill="x")
         groups.append(f6)
 
-        f7 = tk.LabelFrame(panel, text="Гамма-коррекция")
+        f7 = tk.LabelFrame(panel, text="5.g) Гамма-коррекция")
         tk.Button(
-            f7, text="Gamma 0.5 (светлее)", command=lambda: self.gamma_correction(0.5)
+            f7, text="Gamma 0.8 (светлее)", command=lambda: self.gamma_correction(0.8)
         ).pack(fill="x")
         tk.Button(
-            f7, text="Gamma 2.0 (темнее)", command=lambda: self.gamma_correction(2.0)
+            f7, text="Gamma 1.2 (темнее)", command=lambda: self.gamma_correction(1.2)
         ).pack(fill="x")
         groups.append(f7)
 
@@ -280,6 +280,7 @@ class ImageLabApp:
 
     d) (под интенсивностью отобразить) среднее 𝜇𝑊𝑝 и стандартное отклонение 𝑠𝑊𝑝;
     """
+
     def on_motion(self, event):
         if self.current_pixels is None:
             return
@@ -459,6 +460,7 @@ class ImageLabApp:
         if self.current_pixels is None:
             return
 
+        # Создание таблицы подстановки, возводим в степень значение 0..1.0 и умножаем на 255
         lut = [clamp(255.0 * ((i / 255.0) ** gamma)) for i in range(256)]
 
         for y in range(self.img_h):
@@ -500,7 +502,7 @@ class ImageLabApp:
             return
 
         top = tk.Toplevel(self.root)
-        top.title(f"Профиль яркости строки {row} (исходное изображение)")
+        top.title(f"Профиль яркости строки {row}")
         w = max(512, self.img_w + 60)
         h = 300
         canvas = tk.Canvas(top, width=w, height=h, bg="white")
