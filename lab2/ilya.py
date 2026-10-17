@@ -233,25 +233,60 @@ class ImageLabApp:
         self.show_histogram_window("Гистограмма яркости", hist_gray, "black")
 
         for idx, name, color in [(0, "R", "red"), (1, "G", "green"), (2, "B", "blue")]:
-            ch_pixels = [[(px[idx],) * 3 for px in row] for row in self.current_pixels]
-            self.show_image_window(f"Канал {name}", ch_pixels)
-
+            ch_pixels = []
             hist = [0] * 256
-            for row in ch_pixels:
+            for row in self.current_pixels:
+                new_row = []
                 for px in row:
-                    hist[px[0]] += 1
+                    c = [0, 0, 0]
+                    c[idx] = px[idx]
+                    new_row.append(tuple(c))
+                    hist[px[idx]] += 1
+                ch_pixels.append(new_row)
+
+            self.show_image_window(f"Канал {name}", ch_pixels, channel_idx=idx)
             self.show_histogram_window(f"Гистограмма {name}", hist, color)
 
     # 2 def) изображение
-    def show_image_window(self, title, pixels):
+    def show_image_window(self, title, pixels, channel_idx=None):
         top = tk.Toplevel(self.root)
         top.title(title)
-        pil = pixels_to_pil(pixels)
-        photo = ImageTk.PhotoImage(pil)
-        canvas = tk.Canvas(top, width=pil.width, height=pil.height)
-        canvas.pack()
-        canvas.create_image(0, 0, anchor="nw", image=photo)
-        canvas.image = photo  # type: ignore
+
+        # исходный "цветной" вариант канала — сохраняем для переключения
+        if channel_idx is not None:
+            color_pixels = pixels  # уже (v,0,0) / (0,v,0) / (0,0,v)
+            gray_pixels = [
+                [((px[channel_idx],) * 3) for px in row] for row in color_pixels
+            ]
+        else:
+            color_pixels = gray_pixels = pixels
+
+        canvas = tk.Canvas(top, bg="gray")
+        canvas.pack(fill="both", expand=True)
+
+        state = {"gray": tk.BooleanVar(value=False), "photo": None}
+
+        def redraw(*_):
+            src = gray_pixels if state["gray"].get() else color_pixels
+            pil = pixels_to_pil(src)
+            photo = ImageTk.PhotoImage(pil)
+            canvas.delete("all")
+            canvas.config(
+                width=pil.width,
+                height=pil.height,
+                scrollregion=(0, 0, pil.width, pil.height),
+            )
+            canvas.create_image(0, 0, anchor="nw", image=photo)
+            state["photo"] = photo  # держим ссылку, иначе Tk её съест
+            canvas.image = photo  # type: ignore
+
+        if channel_idx is not None:
+            cb = tk.Checkbutton(
+                top, text="Серый вид", variable=state["gray"], command=redraw
+            )
+            cb.pack(anchor="w", padx=4, pady=2)
+
+        redraw()
 
     # 2 def) гистограмма яркости
     def show_histogram_window(self, title, hist, color):
