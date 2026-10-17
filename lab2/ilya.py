@@ -338,8 +338,8 @@ class ImageLabApp:
                     vals.append((q[0] + q[1] + q[2]) // 3)  # яркость
 
             mean = sum(vals) / len(vals)  # среднее
-            variance = sum((v - mean) ** 2 for v in vals) / len(vals)
-            std = math.sqrt(variance)  # стандартное отклонение
+            variance = sum((v - mean) ** 2 for v in vals) / len(vals) # дисперсия - это мера разброса данных относительно их среднего значения
+            std = math.sqrt(variance)  # среднеквадратичное отклонение (стандартное)
 
             self.stats_var.set(
                 f"x={x}, y={y}\n"
