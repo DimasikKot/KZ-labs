@@ -304,17 +304,6 @@ class ImageLabApp:
         canvas.create_text(10, 10, anchor="nw", text=f"max = {max(hist)}")
 
     # 3) двигая мышь внутри изображения, для текущего пикселя р вычислить и отобразить
-    """
-    a) внешнюю рамку (см. пояснение ниже) квадратного окна W размера 11*11 вокруг пикселя р 
-    (т. е. р будет центральной точкой этого окна);
-
-    b) (над этим окном отобразить) координаты пикселя р под
-    курсором мыши и значения компонентов RGB изображения в этой точке;
-
-    c) (под этим окном отобразить) интенсивность [R(p) + G(p) + В(р)]/3 в точке р;
-
-    d) (под интенсивностью отобразить) среднее 𝜇𝑊𝑝 и стандартное отклонение 𝑠𝑊𝑝;
-    """
 
     def on_motion(self, event):
         if self.current_pixels is None:
@@ -325,7 +314,8 @@ class ImageLabApp:
 
         if 0 <= x < self.img_w and 0 <= y < self.img_h:
             r, g, b = self.current_pixels[y][x]
-            intensity = (r + g + b) // 3  # яркость
+            # c) интенсивность [R(p) + G(p) + В(р)]/3 в точке р;
+            intensity = (r + g + b) // 3
 
             vals = []  # для вычисления среднего и стандартного отклонения
             for dy in range(-5, 6):
@@ -337,8 +327,11 @@ class ImageLabApp:
                     q = self.current_pixels[yy][xx]  # выбор пикселя
                     vals.append((q[0] + q[1] + q[2]) // 3)  # яркость
 
+            # d) среднее 𝜇𝑊𝑝 и стандартное отклонение 𝑠𝑊𝑝;
             mean = sum(vals) / len(vals)  # среднее
-            variance = sum((v - mean) ** 2 for v in vals) / len(vals) # дисперсия - это мера разброса данных относительно их среднего значения
+            variance = sum((v - mean) ** 2 for v in vals) / len(
+                vals
+            )  # дисперсия - это мера разброса данных относительно их среднего значения
             std = math.sqrt(variance)  # среднеквадратичное отклонение (стандартное)
 
             self.stats_var.set(
@@ -346,12 +339,13 @@ class ImageLabApp:
                 f"RGB=({r}, {g}, {b})\n"
                 f"I = (R+G+B)/3 = {intensity}\n"
                 f"μ по окну 11*11 = {mean:.2f}\n"
+                f"σ^2 по окну 11*11 = {variance:.2f}\n"
                 f"σ по окну 11*11 = {std:.2f}"
             )
 
             if self.rect_id:
                 self.canvas.delete(self.rect_id)
-            # Внешняя рамка 13*13 вокруг окна 11*11
+            # a) внешняя рамка 13*13 вокруг окна 11*11
             self.rect_id = self.canvas.create_rectangle(
                 x - 6, y - 6, x + 6, y + 6, outline="yellow", width=2
             )
