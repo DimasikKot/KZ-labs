@@ -3,6 +3,10 @@ from tkinter import ttk, filedialog
 import math
 from PIL import Image, ImageTk
 
+# ==========================================
+# ЯДРО АЛГОРИТМОВ (Чистый Python, RGB)
+# ==========================================
+
 
 def get_pixel(img, y, x):
     """Получение пикселя с обработкой краев (клонирование границы)"""
@@ -108,6 +112,11 @@ def sigma_filter(image, sigma, size=3):
 
             result[y][x] = pixel_sum / count if count > 0 else center_val
     return result
+
+
+# ==========================================
+# ГРАФИЧЕСКИЙ ИНТЕРФЕЙС
+# ==========================================
 
 
 class ImageApp:
@@ -352,6 +361,10 @@ class ImageApp:
 
         self.canvas_orig.config(image=self.tk_orig)
         self.canvas_res.config(image=self.tk_res)
+
+    # ==========================================
+    # ФУНКЦИИ ЗАДАНИй
+    # ==========================================
 
     def apply_color(self, mode):
         if self.original_img is None:
