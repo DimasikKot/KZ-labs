@@ -123,7 +123,7 @@ def sigma_filter(image, sigma, size=3):
 class ImageApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Практическое задание 3 (Pure Python, без NumPy)")
+        self.root.title("Практическое задание 3 «Цветность, сглаживание, резкость»")
         self.root.geometry("1100x800")
 
         self.original_img = None  # Двумерный список
@@ -140,7 +140,6 @@ class ImageApp:
             text="Загрузить изображение",
             command=self.load_image,
             font=("Arial", 12, "bold"),
-            bg="#4CAF50",
             fg="white",
         ).pack(side=tk.LEFT, padx=20)
 

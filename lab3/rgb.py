@@ -148,10 +148,10 @@ def sigma_filter(image, sigma, size=3):
 class ImageApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("ПЗ 3: Обработка RGB (Pure Python)")
+        self.root.title("Практическое задание 3 «Цветность, сглаживание, резкость»")
         self.root.geometry("1100x800")
 
-        self.original_img = None  # 3D список [[[R,G,B], ...], ...]
+        self.original_img = None
         self.processed_img = None
 
         self.setup_ui()
@@ -162,17 +162,11 @@ class ImageApp:
 
         tk.Button(
             top_frame,
-            text="Загрузить изображение (RGB)",
+            text="Загрузить изображение",
             command=self.load_image,
             font=("Arial", 12, "bold"),
-            bg="#2196F3",
             fg="white",
         ).pack(side=tk.LEFT, padx=20)
-        tk.Label(
-            top_frame,
-            text="⚠️ Внимание: чистый Python медленный, картинка уменьшается до 300x300",
-            fg="red",
-        ).pack(side=tk.LEFT)
 
         control_frame = tk.Frame(self.root, width=250)
         control_frame.pack(side=tk.LEFT, fill=tk.Y, padx=10, pady=10)
@@ -357,7 +351,7 @@ class ImageApp:
         img.thumbnail((300, 300))
 
         w, h = img.size
-        pixels = list(img.getdata())
+        pixels = list(img.get_flattened_data())
 
         # Формируем двухмерные списки
         self.original_img = []
