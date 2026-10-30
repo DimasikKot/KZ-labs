@@ -128,6 +128,128 @@ def sigma_filter(image, sigma, size=3):
                 result[y][x] = list(center)
     return result
 
+
+# ==========================================
+# ФУНКЦИИ ЗАДАНИй
+# ==========================================
+
+def apply_color(self, mode):
+    if self.original_img is None: return
+    self.root.config(cursor="watch") # Курсор ожидания
+    self.root.update()
+    
+    I = self.original_img
+    h = len(I)
+    w = len(I[0])
+    
+    # Находим максимальную яркость для коэффициентов (в RGB)
+    max_val = max([max(p) for row in I for p in row])
+    if max_val == 0: max_val = 1
+    
+    res = [[[0.0, 0.0, 0.0] for _ in range(w)] for _ in range(h)]
+    
+    if mode == 1.1: # Логарифм
+        c = 255.0 / math.log(1 + max_val)
+        for y in range(h):
+            for x in range(w):
+                p = I[y][x]
+                res[y][x] = [c * math.log(1 + p[0]), c * math.log(1 + p[1]), c * math.log(1 + p[2])]
+                
+    elif mode == 1.2: # Гамма
+        gamma = self.gamma_val.get()
+        c = 255.0 / (max_val ** gamma)
+        for y in range(h):
+            for x in range(w):
+                p = I[y][x]
+                res[y][x] = [c * (p[0] ** gamma), c * (p[1] ** gamma), c * (p[2] ** gamma)]
+                
+    elif mode == 1.3: # Бинарное по яркости
+        T = self.thresh_val.get()
+        for y in range(h):
+            for x in range(w):
+                p = I[y][x]
+                # Переводим RGB в оттенки серого для сравнения с порогом
+                lum = 0.299*p[0] + 0.587*p[1] + 0.114*p[2]
+                val = 255.0 if lum > T else 0.0
+                res[y][x] = [val, val, val]
+                
+    elif mode in ['1.4.1', '1.4.2']: # Срез
+        r_min, r_max = self.min_val.get(), self.max_val.get()
+        for y in range(h):
+            for x in range(w):
+                p = I[y][x]
+                lum = 0.299*p[0] + 0.587*p[1] + 0.114*p[2]
+                if r_min <= lum <= r_max:
+                    res[y][x] = list(p)
+                else:
+                    if mode == '1.4.1':
+                        res[y][x] = [128.0, 128.0, 128.0] # Замена на серый
+                    else:
+                        res[y][x] = list(p) # Оставить как есть
+                        
+    self.processed_img = res
+    self.update_display()
+    self.root.config(cursor="")
+
+def apply_smooth(self, mode):
+    if self.original_img is None: return
+    self.root.config(cursor="watch")
+    self.root.update()
+    
+    I = self.original_img
+    k = self.kernel_size.get()
+    
+    if mode == 'box':
+        kernel = [[1.0 / (k * k)] * k for _ in range(k)]
+        self.processed_img = convolve2d(I, kernel)
+    elif mode == 'median':
+        self.processed_img = median_filter(I, k)
+    elif mode == 'gauss':
+        self.processed_img = convolve2d(I, gaussian_kernel(self.sigma_val.get()))
+    elif mode == 'sigma':
+        self.processed_img = sigma_filter(I, self.sigma_val.get(), k)
+    elif mode == 'diff':
+        filtered = convolve2d(I, gaussian_kernel(self.sigma_val.get()))
+        h = len(I)
+        w = len(I[0])
+        diff = [[[0.0, 0.0, 0.0] for _ in range(w)] for _ in range(h)]
+        for y in range(h):
+            for x in range(w):
+                # Разность для каждого канала
+                diff[y][x] = [
+                    abs(I[y][x][0] - filtered[y][x][0]) * 3.0,
+                    abs(I[y][x][1] - filtered[y][x][1]) * 3.0,
+                    abs(I[y][x][2] - filtered[y][x][2]) * 3.0
+                ]
+        self.processed_img = diff
+        
+    self.update_display()
+    self.root.config(cursor="")
+
+def apply_sharp(self):
+    if self.original_img is None: return
+    self.root.config(cursor="watch")
+    self.root.update()
+    
+    I = self.original_img
+    lam = self.lambda_val.get()
+    sigma = self.sharp_sigma.get()
+    
+    blurred = convolve2d(I, gaussian_kernel(sigma))
+    
+    h = len(I)
+    w = len(I[0])
+    sharpened = [[[0.0, 0.0, 0.0] for _ in range(w)] for _ in range(h)]
+    
+    for y in range(h):
+        for x in range(w):
+            for c in range(3):
+                sharpened[y][x][c] = I[y][x][c] + lam * (I[y][x][c] - blurred[y][x][c])
+            
+    self.processed_img = sharpened
+    self.update_display()
+    self.root.config(cursor="")
+
 # ==========================================
 # ГРАФИЧЕСКИЙ ИНТЕРФЕЙС
 # ==========================================
@@ -276,122 +398,7 @@ class ImageApp:
         self.canvas_orig.config(image=self.tk_orig)
         self.canvas_res.config(image=self.tk_res)
 
-    def apply_color(self, mode):
-        if self.original_img is None: return
-        self.root.config(cursor="watch") # Курсор ожидания
-        self.root.update()
-        
-        I = self.original_img
-        h = len(I)
-        w = len(I[0])
-        
-        # Находим максимальную яркость для коэффициентов (в RGB)
-        max_val = max([max(p) for row in I for p in row])
-        if max_val == 0: max_val = 1
-        
-        res = [[[0.0, 0.0, 0.0] for _ in range(w)] for _ in range(h)]
-        
-        if mode == 1.1: # Логарифм
-            c = 255.0 / math.log(1 + max_val)
-            for y in range(h):
-                for x in range(w):
-                    p = I[y][x]
-                    res[y][x] = [c * math.log(1 + p[0]), c * math.log(1 + p[1]), c * math.log(1 + p[2])]
-                    
-        elif mode == 1.2: # Гамма
-            gamma = self.gamma_val.get()
-            c = 255.0 / (max_val ** gamma)
-            for y in range(h):
-                for x in range(w):
-                    p = I[y][x]
-                    res[y][x] = [c * (p[0] ** gamma), c * (p[1] ** gamma), c * (p[2] ** gamma)]
-                    
-        elif mode == 1.3: # Бинарное по яркости
-            T = self.thresh_val.get()
-            for y in range(h):
-                for x in range(w):
-                    p = I[y][x]
-                    # Переводим RGB в оттенки серого для сравнения с порогом
-                    lum = 0.299*p[0] + 0.587*p[1] + 0.114*p[2]
-                    val = 255.0 if lum > T else 0.0
-                    res[y][x] = [val, val, val]
-                    
-        elif mode in ['1.4.1', '1.4.2']: # Срез
-            r_min, r_max = self.min_val.get(), self.max_val.get()
-            for y in range(h):
-                for x in range(w):
-                    p = I[y][x]
-                    lum = 0.299*p[0] + 0.587*p[1] + 0.114*p[2]
-                    if r_min <= lum <= r_max:
-                        res[y][x] = list(p)
-                    else:
-                        if mode == '1.4.1':
-                            res[y][x] = [128.0, 128.0, 128.0] # Замена на серый
-                        else:
-                            res[y][x] = list(p) # Оставить как есть
-                            
-        self.processed_img = res
-        self.update_display()
-        self.root.config(cursor="")
 
-    def apply_smooth(self, mode):
-        if self.original_img is None: return
-        self.root.config(cursor="watch")
-        self.root.update()
-        
-        I = self.original_img
-        k = self.kernel_size.get()
-        
-        if mode == 'box':
-            kernel = [[1.0 / (k * k)] * k for _ in range(k)]
-            self.processed_img = convolve2d(I, kernel)
-        elif mode == 'median':
-            self.processed_img = median_filter(I, k)
-        elif mode == 'gauss':
-            self.processed_img = convolve2d(I, gaussian_kernel(self.sigma_val.get()))
-        elif mode == 'sigma':
-            self.processed_img = sigma_filter(I, self.sigma_val.get(), k)
-        elif mode == 'diff':
-            filtered = convolve2d(I, gaussian_kernel(self.sigma_val.get()))
-            h = len(I)
-            w = len(I[0])
-            diff = [[[0.0, 0.0, 0.0] for _ in range(w)] for _ in range(h)]
-            for y in range(h):
-                for x in range(w):
-                    # Разность для каждого канала
-                    diff[y][x] = [
-                        abs(I[y][x][0] - filtered[y][x][0]) * 3.0,
-                        abs(I[y][x][1] - filtered[y][x][1]) * 3.0,
-                        abs(I[y][x][2] - filtered[y][x][2]) * 3.0
-                    ]
-            self.processed_img = diff
-            
-        self.update_display()
-        self.root.config(cursor="")
-
-    def apply_sharp(self):
-        if self.original_img is None: return
-        self.root.config(cursor="watch")
-        self.root.update()
-        
-        I = self.original_img
-        lam = self.lambda_val.get()
-        sigma = self.sharp_sigma.get()
-        
-        blurred = convolve2d(I, gaussian_kernel(sigma))
-        
-        h = len(I)
-        w = len(I[0])
-        sharpened = [[[0.0, 0.0, 0.0] for _ in range(w)] for _ in range(h)]
-        
-        for y in range(h):
-            for x in range(w):
-                for c in range(3):
-                    sharpened[y][x][c] = I[y][x][c] + lam * (I[y][x][c] - blurred[y][x][c])
-                
-        self.processed_img = sharpened
-        self.update_display()
-        self.root.config(cursor="")
 
 if __name__ == "__main__":
     root = tk.Tk()
