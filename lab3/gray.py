@@ -4,12 +4,12 @@ import math
 from PIL import Image, ImageTk
 
 # ==========================================
-# ЯДРО АЛГОРИТМОВ (Чистый Python, RGB)
+# ЯДРО АЛГОРИТМОВ
 # ==========================================
 
 
 def get_pixel(img, y, x):
-    """Получение пикселя с обработкой краев (клонирование границы)"""
+    # Получение пикселя с обработкой краев
     h = len(img)
     w = len(img[0])
     y = max(0, min(h - 1, y))
@@ -18,12 +18,12 @@ def get_pixel(img, y, x):
 
 
 def copy_image(img):
-    """Глубокое копирование двумерного списка"""
+    # Глубокое копирование двумерного списка
     return [row[:] for row in img]
 
 
 def convolve2d(image, kernel):
-    """Реализация 2D свертки с нуля на циклах"""
+    # 2D свертка
     kh = len(kernel)
     kw = len(kernel[0])
     pad_y = kh // 2
@@ -31,6 +31,7 @@ def convolve2d(image, kernel):
 
     h = len(image)
     w = len(image[0])
+
     result = [[0.0] * w for _ in range(h)]
 
     for y in range(h):
@@ -46,7 +47,7 @@ def convolve2d(image, kernel):
 
 
 def median_filter(image, size=3):
-    """Медианный фильтр на списках"""
+    # Медианный фильтр
     pad = size // 2
     h = len(image)
     w = len(image[0])
@@ -66,7 +67,7 @@ def median_filter(image, size=3):
 
 
 def gaussian_kernel(sigma):
-    """Генерация ядра Гаусса (список списков)"""
+    # Генерация ядра Гаусса
     radius = int(math.ceil(3 * sigma))
     size = 2 * radius + 1
     kernel = [[0.0] * size for _ in range(size)]
@@ -87,7 +88,7 @@ def gaussian_kernel(sigma):
 
 
 def sigma_filter(image, sigma, size=3):
-    """Сигма-фильтр на списках"""
+    # Сигма-фильтр на списках
     pad = size // 2
     h = len(image)
     w = len(image[0])
@@ -319,7 +320,7 @@ class ImageApp:
             self.tab_sharp, text="3.1 Нерезкое маскирование", command=self.apply_sharp
         ).pack(fill=tk.X, pady=10)
 
-    # --- Логика работы ---
+    # Логика
     def load_image(self):
         file_path = filedialog.askopenfilename(
             filetypes=[("Image files", "*.jpg *.jpeg *.png *.bmp")]
@@ -328,10 +329,8 @@ class ImageApp:
             return
 
         img = Image.open(file_path).convert("L")
-        # Уменьшаем для скорости работы чистого Python (иначе будет думать вечность)
         img.thumbnail((400, 400))
 
-        # Конвертация PIL Image в двумерный список Python
         w, h = img.size
         pixels = list(img.get_flattened_data())
         self.original_img = [pixels[i * w : (i + 1) * w] for i in range(h)]
@@ -346,7 +345,7 @@ class ImageApp:
         h = len(self.original_img)
         w = len(self.original_img[0])
 
-        # Конвертация обратно в картинку
+        # Обратно в картинку
         orig_flat = [int(max(0, min(255, p))) for row in self.original_img for p in row]
         res_flat = [int(max(0, min(255, p))) for row in self.processed_img for p in row]
 
