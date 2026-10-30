@@ -148,7 +148,7 @@ def sigma_filter(image, sigma, size=3):
 class ImageApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Практическое задание 3 «Цветность, сглаживание, резкость»")
+        self.root.title("Практическое задание 3 «Цветность, сглаживание, резкость» RGB")
         self.root.geometry("1100x800")
 
         self.original_img = None
@@ -165,7 +165,6 @@ class ImageApp:
             text="Загрузить изображение",
             command=self.load_image,
             font=("Arial", 12, "bold"),
-            fg="white",
         ).pack(side=tk.LEFT, padx=20)
 
         control_frame = tk.Frame(self.root, width=250)
@@ -311,7 +310,6 @@ class ImageApp:
             self.tab_smooth,
             text="2.4 Карта разности",
             command=lambda: self.apply_smooth("diff"),
-            bg="#FFC107",
         ).pack(fill=tk.X, pady=5)
 
     def build_sharp_tab(self):
