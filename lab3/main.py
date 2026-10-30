@@ -1,7 +1,6 @@
 import tkinter as tk
-from tkinter import filedialog, simpledialog, messagebox
+from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
-import math
 import copy
 
 
