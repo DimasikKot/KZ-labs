@@ -304,7 +304,6 @@ class ImageLabApp:
         canvas.create_text(10, 10, anchor="nw", text=f"max = {max(hist)}")
 
     # 3) двигая мышь внутри изображения, для текущего пикселя р вычислить и отобразить
-
     def on_motion(self, event):
         if self.current_pixels is None:
             return
@@ -499,22 +498,6 @@ class ImageLabApp:
                 row[x] = (lut[r], lut[g], lut[b])
         self.display_current()
 
-    # 8) сохранение
-    def save_image(self):
-        if self.current_pixels is None:
-            messagebox.showwarning("Нет изображения", "Нечего сохранять.")
-            return
-
-        fname = filedialog.asksaveasfilename(
-            defaultextension=".png",
-            filetypes=[("PNG", "*.png"), ("BMP", "*.bmp"), ("TIFF", "*.tiff")],
-        )
-        if not fname:
-            return
-
-        pixels_to_pil(self.current_pixels).save(fname)
-        messagebox.showinfo("Сохранение", f"Файл сохранён:\n{fname}")
-
     # 6) профиль яркости по любой пиксельной строке
     def show_row_profile(self):
         if self.original_pixels is None:
@@ -625,6 +608,22 @@ class ImageLabApp:
             top.destroy()
 
         tk.Button(top, text="Построить", command=compute).pack(pady=5)
+
+    # 8) сохранение
+    def save_image(self):
+        if self.current_pixels is None:
+            messagebox.showwarning("Нет изображения", "Нечего сохранять.")
+            return
+
+        fname = filedialog.asksaveasfilename(
+            defaultextension=".png",
+            filetypes=[("PNG", "*.png"), ("BMP", "*.bmp"), ("TIFF", "*.tiff")],
+        )
+        if not fname:
+            return
+
+        pixels_to_pil(self.current_pixels).save(fname)
+        messagebox.showinfo("Сохранение", f"Файл сохранён:\n{fname}")
 
 
 if __name__ == "__main__":
