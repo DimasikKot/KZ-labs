@@ -3,11 +3,8 @@ from tkinter import ttk, filedialog
 import math
 from PIL import Image, ImageTk
 
-# ==========================================
-# ЯДРО АЛГОРИТМОВ
-# ==========================================
 
-
+# Промежуточные функции
 def get_pixel(img, y, x):
     # Получение пикселя с обработкой краев
     h = len(img)
@@ -138,11 +135,6 @@ def sigma_filter(image, sigma, size=3):
             else:
                 result[y][x] = list(center)
     return result
-
-
-# ==========================================
-# ГРАФИЧЕСКИЙ ИНТЕРФЕЙС
-# ==========================================
 
 
 class ImageApp:
@@ -393,10 +385,7 @@ class ImageApp:
         self.canvas_orig.config(image=self.tk_orig)
         self.canvas_res.config(image=self.tk_res)
 
-    # ==========================================
-    # ФУНКЦИИ ЗАДАНИй
-    # ==========================================
-
+    # Задания
     def apply_color(self, mode):
         if self.original_img is None:
             return
@@ -533,3 +522,6 @@ if __name__ == "__main__":
     root = tk.Tk()
     app = ImageApp(root)
     root.mainloop()
+
+
+# Нужно знать логарифмы

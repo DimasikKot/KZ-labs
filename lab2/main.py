@@ -204,7 +204,7 @@ class ImageLabApp:
         self.current_pixels = copy.deepcopy(self.original_pixels)
         self.display_current()
 
-    # 1) перерисовка
+    # перерисовка
     def display_current(self):
         if self.current_pixels is None:
             return
@@ -252,7 +252,7 @@ class ImageLabApp:
         top = tk.Toplevel(self.root)
         top.title(title)
 
-        # исходный "цветной" вариант канала — сохраняем для переключения
+        # исходный "цветной" вариант канала - сохраняем для переключения
         if channel_idx is not None:
             color_pixels = pixels  # уже (v,0,0) / (0,v,0) / (0,0,v)
             gray_pixels = [
