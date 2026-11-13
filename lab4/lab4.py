@@ -586,10 +586,10 @@ class ImageLabApp:
 
     def _build_tab4(self, tab):
         feat_buttons = [
-            ("1) High-pass фильтр", self.highpass_dialog),
-            ("2) Свёртка с матрицей", self.convolution_dialog),
-            ("3) Углы (Харрис)", self.harris_dialog),
-            ("4) Границы (Собель)", self.sobel_dialog),
+            ("1) High-pass фильтр", self.highpass_window),
+            ("2) Свёртка с матрицей", self.convolution_window),
+            ("3) Углы (Харрис)", self.harris_window),
+            ("4) Границы (Собель)", self.sobel_window),
         ]
         for text, cmd in feat_buttons:
             tk.Button(tab, text=text, command=cmd).pack(fill="x", pady=2)
@@ -1109,7 +1109,7 @@ class ImageLabApp:
     # Задание 4, п.1 — High-pass фильтр
     # ================================================================
 
-    def highpass_dialog(self):
+    def highpass_window(self):
         """Окно настройки high-pass фильтра.
 
         Пользователь выбирает способ размытия (усреднение по квадратному
@@ -1188,7 +1188,7 @@ class ImageLabApp:
 
             label = "усреднение" if method == "box" else "гаусс"
             self.run_in_thread(
-                job,
+                job, 
                 lambda g: self.show_gray_result(f"High-pass ({label}, c={c})", g),
             )
 
@@ -1198,7 +1198,7 @@ class ImageLabApp:
     # Задание 4, п.2 — свёртка с произвольной матрицей
     # ================================================================
 
-    def convolution_dialog(self):
+    def convolution_window(self):
         """Окно настройки свёртки.
 
         Можно выбрать стандартную матрицу из списка или ввести
@@ -1284,7 +1284,7 @@ class ImageLabApp:
     # Задание 4, п.3 — углы (метод Харриса)
     # ================================================================
 
-    def harris_dialog(self):
+    def harris_window(self):
         """Окно настройки детектора углов Харриса.
 
         Пользователь задаёт порог (в процентах от максимального
@@ -1345,7 +1345,7 @@ class ImageLabApp:
     # Задание 4, п.4 — границы (оператор Собеля)
     # ================================================================
 
-    def sobel_dialog(self):
+    def sobel_window(self):
         """Окно настройки выделения границ оператором Собеля.
 
         Порог задаётся в процентах от максимального значения
