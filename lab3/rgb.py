@@ -96,7 +96,7 @@ def gaussian_kernel(sigma):
 
 
 def sigma_filter(image, sigma, size=3):
-    # Сигма-фильтр для RGB (сравнивает евклидово расстояние в цветовом пространстве)
+    # Сигма-фильтр (сравнивает евклидово расстояние в цветовом пространстве)
     pad = size // 2
     h = len(image)
     w = len(image[0])
@@ -291,6 +291,16 @@ class ImageApp:
             text="2.2 Фильтр Гаусса",
             command=lambda: self.apply_smooth("gauss"),
         ).pack(fill=tk.X, pady=2)
+        
+        self.sigma_val2 = tk.DoubleVar(value=1.0)
+        tk.Scale(
+            self.tab_smooth,
+            variable=self.sigma_val2,
+            from_=0.5,
+            to=30.0,
+            resolution=0.5,
+            orient=tk.HORIZONTAL,
+        ).pack(fill=tk.X)
         tk.Button(
             self.tab_smooth,
             text="2.3 Сигма-фильтр",
@@ -393,6 +403,7 @@ class ImageApp:
         self.root.update()
 
         I = self.original_img
+        P = self.processed_img
         h = len(I)
         w = len(I[0])
 
@@ -441,9 +452,10 @@ class ImageApp:
             for y in range(h):
                 for x in range(w):
                     p = I[y][x]
+                    i = P[y][x]
                     lum = 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]
                     if r_min <= lum <= r_max:
-                        res[y][x] = list(p)
+                        res[y][x] = list(i)
                     else:
                         if mode == "1.4.1":
                             res[y][x] = [128.0, 128.0, 128.0]  # Замена на серый
@@ -471,7 +483,7 @@ class ImageApp:
         elif mode == "gauss":
             self.processed_img = convolve2d(I, gaussian_kernel(self.sigma_val.get()))
         elif mode == "sigma":
-            self.processed_img = sigma_filter(I, self.sigma_val.get(), k)
+            self.processed_img = sigma_filter(I, self.sigma_val2.get(), k)
         elif mode == "diff":
             filtered = convolve2d(I, gaussian_kernel(self.sigma_val.get()))
             h = len(I)
