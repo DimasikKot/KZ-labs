@@ -11,6 +11,7 @@ import threading
 # Общие вспомогательные функции
 # ============================================================
 
+
 # ограничение диапазона яркости
 def clamp(v):
     if v < 0:
@@ -46,12 +47,11 @@ def pixels_to_pil(pixels):
 # возвращается в градациях серого и потом переводится в RGB.
 # ============================================================
 
+
 # перевод RGB-изображения в градации серого
 def rgb_to_gray(pixels):
     """Интенсивность каждого пикселя — среднее арифметическое каналов R,G,B."""
-    return [
-        [(r + g + b) // 3 for (r, g, b) in row] for row in pixels
-    ]
+    return [[(r + g + b) // 3 for (r, g, b) in row] for row in pixels]
 
 
 # перевод градаций серого в RGB (одинаковые каналы)
@@ -63,6 +63,7 @@ def gray_to_rgb(gray):
 # ------------------------------------------------------------
 # Свёртка с матрицей произвольного размера (п.2 задания)
 # ------------------------------------------------------------
+
 
 def convolve2d(gray, kernel):
     """Свёртка градационного изображения с матрицей kernel (список списков float).
@@ -134,6 +135,7 @@ def float_result_to_gray(vals, norm_sum, normalize, add128):
 # ------------------------------------------------------------
 # Размытие (нужно для high-pass фильтра, п.1 задания)
 # ------------------------------------------------------------
+
 
 def convolve1d(gray, kernel, r, horizontal):
     """Одномерная свёртка float-матрицы с ядром kernel длины 2*r+1.
@@ -211,6 +213,7 @@ def blur_gray(gray, method, param):
 # High-pass фильтр (п.1 задания)
 # ------------------------------------------------------------
 
+
 def highpass_gray(gray, blurred, c, shift):
     """High-pass фильтрация: ВЧ = ИСХ – РАЗМ*с.
 
@@ -285,6 +288,7 @@ def sobel_edges(gray, thresh_frac):
 # ------------------------------------------------------------
 # Детектор углов Харриса (п.3 задания)
 # ------------------------------------------------------------
+
 
 def smooth_float(vals, radius):
     """Усреднение float-матрицы окном (2*radius+1)^2.
@@ -394,7 +398,7 @@ def parse_matrix(text):
         raise ValueError(
             f"элементов: {total}, а нужно квадрат числа (1, 4, 9, 16, ...)"
         )
-    return [vals[i * n:(i + 1) * n] for i in range(n)]
+    return [vals[i * n : (i + 1) * n] for i in range(n)]
 
 
 def matrix_to_text(kernel):
@@ -446,18 +450,25 @@ class ImageLabApp:
         tk.Button(
             self.zoom_bar, text="−", width=3, command=lambda: self.zoom_image(0.8)
         ).pack(side="left", padx=2, pady=2)
-        self.zoom_bar.place(
-            in_=self.canvas, relx=0.0, rely=1.0, anchor="sw", x=8, y=-8
-        )
+        self.zoom_bar.place(in_=self.canvas, relx=0.0, rely=1.0, anchor="sw", x=8, y=-8)
 
-        # правая панель с вкладками «Задание 2» и «Задание 4»
+        # правая панель с вкладками
         panel = tk.Frame(self.root, padx=5, pady=5)
         panel.grid(row=0, column=1, sticky="nsew")
-        panel.rowconfigure(0, weight=1)
-        panel.columnconfigure(0, weight=1)
+
+        top = tk.Frame(panel)
+        top.grid(row=0, column=0, sticky="ew")
+
+        common = [
+            ("Загрузить изображение", self.load_image),
+            ("Сохранить текущее", self.save_image),
+            ("Сбросить к исходному", self.reset_image),
+        ]
+        for text, cmd in common:
+            tk.Button(top, text=text, command=cmd).pack(fill="x", pady=2)
 
         nb = ttk.Notebook(panel)
-        nb.grid(row=0, column=0, sticky="nsew")
+        nb.grid(row=1, column=0, sticky="nsew")
 
         tab2 = tk.Frame(nb, padx=4, pady=4)
         tab4 = tk.Frame(nb, padx=4, pady=4)
@@ -467,18 +478,10 @@ class ImageLabApp:
         self._build_tab2(tab2)
         self._build_tab4(tab4)
 
-    # содержимое вкладки «Задание 2» — методы второй лабораторной
     def _build_tab2(self, tab):
-        tab.columnconfigure(0, weight=1, uniform="col")
-        tab.columnconfigure(1, weight=1, uniform="col")
-
-        # верхние одиночные кнопки (2 столбца)
         top_buttons = [
-            ("1) Загрузить изображение", self.load_image),
             ("2) Ч/б, каналы и гистограммы", self.show_channels),
-            ("8) Сохранить текущее", self.save_image),
             ("6) Профиль строки (исходное)", self.show_row_profile),
-            ("Сбросить к исходному", self.reset_image),
             ("7) Карта контрастности", self.show_contrast_map),
         ]
         for i, (text, cmd) in enumerate(top_buttons):
@@ -486,9 +489,8 @@ class ImageLabApp:
                 row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2
             )
 
-        row = (len(top_buttons) + 1) // 2  # начинаем ниже кнопок
+        row = (len(top_buttons) + 1) // 2
 
-        # статистика на всю ширину
         tk.Label(tab, text="3) Статистика под курсором:", anchor="w").grid(
             row=row, column=0, columnspan=2, sticky="ew", pady=(10, 0)
         )
@@ -583,26 +585,6 @@ class ImageLabApp:
             grp.grid(row=row + i // 2, column=i % 2, sticky="nsew", padx=2, pady=4)
 
     def _build_tab4(self, tab):
-        tk.Label(
-            tab,
-            text="Фильтры считаются по яркости и показывают результат в новом окне.",
-            fg="gray",
-            wraplength=230,
-            justify="left",
-        ).pack(anchor="w", pady=(0, 6))
-
-        # общие кнопки, продублированные для удобства
-        common = [
-            ("Загрузить изображение", self.load_image),
-            ("Сохранить текущее", self.save_image),
-            ("Сбросить к исходному", self.reset_image),
-        ]
-        for text, cmd in common:
-            tk.Button(tab, text=text, command=cmd).pack(fill="x", pady=2)
-
-        tk.Label(tab, text="Задание 4:", font=("TkDefaultFont", 9, "bold")).pack(
-            anchor="w", pady=(10, 2)
-        )
         feat_buttons = [
             ("1) High-pass фильтр", self.highpass_dialog),
             ("2) Свёртка с матрицей", self.convolution_dialog),
@@ -1187,7 +1169,9 @@ class ImageLabApp:
             try:
                 method = method_var.get()
                 param = (
-                    float(sigma_var.get()) if method == "gauss" else float(radius_var.get())
+                    float(sigma_var.get())
+                    if method == "gauss"
+                    else float(radius_var.get())
                 )
                 c = float(c_var.get())
             except ValueError:
@@ -1349,7 +1333,10 @@ class ImageLabApp:
                 return harris_corners(gray, thr_frac, win=win)
 
             self.run_in_thread(
-                job, lambda g: self.show_gray_result(f"Углы (Харрис, {thr_frac*100:.1f}%)", g)
+                job,
+                lambda g: self.show_gray_result(
+                    f"Углы (Харрис, {thr_frac*100:.1f}%)", g
+                ),
             )
 
         tk.Button(top, text="Построить", command=compute).pack(pady=6)
@@ -1396,7 +1383,10 @@ class ImageLabApp:
                 return sobel_edges(gray, thr_frac)
 
             self.run_in_thread(
-                job, lambda g: self.show_gray_result(f"Границы (Собель, {thr_frac*100:.0f}%)", g)
+                job,
+                lambda g: self.show_gray_result(
+                    f"Границы (Собель, {thr_frac*100:.0f}%)", g
+                ),
             )
 
         tk.Button(top, text="Построить", command=compute).pack(pady=6)
