@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import filedialog, simpledialog, messagebox
+from tkinter import filedialog, simpledialog, messagebox, ttk
 from PIL import Image, ImageTk
 import math
 import copy
@@ -69,7 +69,7 @@ def convolve2d(gray, kernel):
 
     Для каждого пикселя (x,y) результат — взвешенная сумма яркостей
     окрестности: out[y][x] = sum( kernel[ky][kx] * gray[y+ky-r][x+kx-r] ),
-    где r = n//2 — радиус матрицы n×n.
+    где r = n//2 — радиус матрицы n*n.
 
     Пиксели за границей изображения заменяются ближайшим
     существующим (режим дублирования края), чтобы окно всегда
@@ -307,7 +307,7 @@ def harris_corners(gray, thresh_frac, win=3):
     1) Ix, Iy — градиенты изображения (свёртки с ядрами Собеля).
     2) Структурный тензор M = [[A,B],[B,C]], где
        A=сгл(Ix^2), C=сгл(Iy^2), B=сгл(Ix*Iy), «сгл» — сглаживание
-       окном win×win (по умолчанию 3×3).
+       окном win*win (по умолчанию 3*3).
     3) Отклик R = det(M) - k*(trace M)^2, k=0.04.
        Уголам соответствуют большие положительные R.
     4) Пиксель помечается белым, если R > thresh_frac * max(R).
@@ -362,9 +362,9 @@ def harris_corners(gray, thresh_frac, win=3):
 # ------------------------------------------------------------
 
 MATRICES = {
-    "Тождественная 1×1": [[1]],
-    "Размытие 3×3": [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
-    "Размытие 5×5": [[1] * 5 for _ in range(5)],
+    "Тождественная 1*1": [[1]],
+    "Размытие 3*3": [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+    "Размытие 5*5": [[1] * 5 for _ in range(5)],
     "Резкость": [[0, -1, 0], [-1, 5, -1], [0, -1, 0]],
     "Собель по X": [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]],
     "Собель по Y": [[-1, -2, -1], [0, 0, 0], [1, 2, 1]],
@@ -379,7 +379,7 @@ def parse_matrix(text):
     Числа могут разделяться пробелами, запятыми, точками с запятой
     или переводами строк — всё это единый ввод n² элементов.
     Количество элементов должно быть полным квадратом n².
-    Возвращает матрицу n×n из float. При ошибке — ValueError.
+    Возвращает матрицу n*n из float. При ошибке — ValueError.
     """
     toks = [t for t in re.split(r"[\s,;]+", text.strip()) if t]
     vals = []
@@ -410,6 +410,9 @@ class ImageLabApp:
         self.current_pixels = None
         self.img_w = 0
         self.img_h = 0
+        self.orig_w = 0
+        self.orig_h = 0
+        self.zoom = 1.0
         self.photo = None
         self.rect_id = None
         self.stats_var = tk.StringVar()
@@ -433,12 +436,43 @@ class ImageLabApp:
         vbar.grid(row=0, column=1, sticky="ns")
         self.canvas.bind("<Button-1>", self.on_motion)  # Motion
 
-        panel = tk.Frame(self.root, padx=5, pady=5)
-        panel.grid(row=0, column=1, sticky="ns")
-        panel.columnconfigure(0, weight=1, uniform="col")
-        panel.columnconfigure(1, weight=1, uniform="col")
+        # кнопки масштаба поверх окна изображения (слева снизу).
+        # place() привязывает панель к самому холсту, поэтому она
+        # не прокручивается вместе с изображением.
+        self.zoom_bar = tk.Frame(self.canvas, bg="white")
+        tk.Button(
+            self.zoom_bar, text="+", width=3, command=lambda: self.zoom_image(1.25)
+        ).pack(side="left", padx=2, pady=2)
+        tk.Button(
+            self.zoom_bar, text="−", width=3, command=lambda: self.zoom_image(0.8)
+        ).pack(side="left", padx=2, pady=2)
+        self.zoom_bar.place(
+            in_=self.canvas, relx=0.0, rely=1.0, anchor="sw", x=8, y=-8
+        )
 
-        # верхние одиночные кнопки (на всю ширину панели, 2 столбца)
+        # правая панель с вкладками «Задание 2» и «Задание 4»
+        panel = tk.Frame(self.root, padx=5, pady=5)
+        panel.grid(row=0, column=1, sticky="nsew")
+        panel.rowconfigure(0, weight=1)
+        panel.columnconfigure(0, weight=1)
+
+        nb = ttk.Notebook(panel)
+        nb.grid(row=0, column=0, sticky="nsew")
+
+        tab2 = tk.Frame(nb, padx=4, pady=4)
+        tab4 = tk.Frame(nb, padx=4, pady=4)
+        nb.add(tab2, text="Задание 2")
+        nb.add(tab4, text="Задание 4")
+
+        self._build_tab2(tab2)
+        self._build_tab4(tab4)
+
+    # содержимое вкладки «Задание 2» — методы второй лабораторной
+    def _build_tab2(self, tab):
+        tab.columnconfigure(0, weight=1, uniform="col")
+        tab.columnconfigure(1, weight=1, uniform="col")
+
+        # верхние одиночные кнопки (2 столбца)
         top_buttons = [
             ("1) Загрузить изображение", self.load_image),
             ("2) Ч/б, каналы и гистограммы", self.show_channels),
@@ -446,25 +480,21 @@ class ImageLabApp:
             ("6) Профиль строки (исходное)", self.show_row_profile),
             ("Сбросить к исходному", self.reset_image),
             ("7) Карта контрастности", self.show_contrast_map),
-            ("1*) High-pass фильтр", self.highpass_dialog),
-            ("2*) Свёртка с матрицей", self.convolution_dialog),
-            ("3*) Углы (Харрис)", self.harris_dialog),
-            ("4*) Границы (Собель)", self.sobel_dialog),
         ]
         for i, (text, cmd) in enumerate(top_buttons):
-            tk.Button(panel, text=text, command=cmd).grid(
+            tk.Button(tab, text=text, command=cmd).grid(
                 row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2
             )
 
         row = (len(top_buttons) + 1) // 2  # начинаем ниже кнопок
 
         # статистика на всю ширину
-        tk.Label(panel, text="3) Статистика под курсором:", anchor="w").grid(
+        tk.Label(tab, text="3) Статистика под курсором:", anchor="w").grid(
             row=row, column=0, columnspan=2, sticky="ew", pady=(10, 0)
         )
         row += 1
         tk.Label(
-            panel,
+            tab,
             textvariable=self.stats_var,
             justify="left",
             font=("Consolas", 10),
@@ -477,7 +507,7 @@ class ImageLabApp:
         # группы в 2 столбца
         groups = []  # список (title, builder)
 
-        f1 = tk.LabelFrame(panel, text="5.a) Яркость: глобально / каналы")
+        f1 = tk.LabelFrame(tab, text="5.a) Яркость: глобально / каналы")
         tk.Button(
             f1, text="Яркость +10", command=lambda: self.adjust_brightness(10)
         ).pack(fill="x")
@@ -496,7 +526,7 @@ class ImageLabApp:
             ).pack(side="left")
         groups.append(f1)
 
-        f2 = tk.LabelFrame(panel, text="5.b) Контрастность")
+        f2 = tk.LabelFrame(tab, text="5.b) Контрастность")
         tk.Button(
             f2, text="Повысить (*1.2)", command=lambda: self.adjust_contrast(1.2)
         ).pack(fill="x")
@@ -505,7 +535,7 @@ class ImageLabApp:
         ).pack(fill="x")
         groups.append(f2)
 
-        f3 = tk.LabelFrame(panel, text="5.c) Негатив")
+        f3 = tk.LabelFrame(tab, text="5.c) Негатив")
         tk.Button(f3, text="Негатив всего", command=self.negative_all).pack(fill="x")
         for name, idx in [("R", 0), ("G", 1), ("B", 2)]:
             tk.Button(
@@ -515,7 +545,7 @@ class ImageLabApp:
             ).pack(fill="x")
         groups.append(f3)
 
-        f4 = tk.LabelFrame(panel, text="5.d) Обмен каналов")
+        f4 = tk.LabelFrame(tab, text="5.d) Обмен каналов")
         tk.Button(f4, text="R <-> G", command=lambda: self.swap_channels(0, 1)).pack(
             fill="x"
         )
@@ -527,19 +557,19 @@ class ImageLabApp:
         )
         groups.append(f4)
 
-        f5 = tk.LabelFrame(panel, text="5.e) Отражение")
+        f5 = tk.LabelFrame(tab, text="5.e) Отражение")
         tk.Button(f5, text="По горизонтали", command=self.mirror_horizontal).pack(
             fill="x"
         )
         tk.Button(f5, text="По вертикали", command=self.mirror_vertical).pack(fill="x")
         groups.append(f5)
 
-        f6 = tk.LabelFrame(panel, text="5.f) Удаление шума (размытие)")
+        f6 = tk.LabelFrame(tab, text="5.f) Удаление шума (размытие)")
         tk.Button(f6, text="4-связность", command=lambda: self.blur(4)).pack(fill="x")
         tk.Button(f6, text="8-связность", command=lambda: self.blur(8)).pack(fill="x")
         groups.append(f6)
 
-        f7 = tk.LabelFrame(panel, text="5.g) Гамма-коррекция")
+        f7 = tk.LabelFrame(tab, text="5.g) Гамма-коррекция")
         tk.Button(
             f7, text="Gamma 0.8 (светлее)", command=lambda: self.gamma_correction(0.8)
         ).pack(fill="x")
@@ -551,6 +581,36 @@ class ImageLabApp:
         # раскладываем группы по 2 в ряд
         for i, grp in enumerate(groups):
             grp.grid(row=row + i // 2, column=i % 2, sticky="nsew", padx=2, pady=4)
+
+    def _build_tab4(self, tab):
+        tk.Label(
+            tab,
+            text="Фильтры считаются по яркости и показывают результат в новом окне.",
+            fg="gray",
+            wraplength=230,
+            justify="left",
+        ).pack(anchor="w", pady=(0, 6))
+
+        # общие кнопки, продублированные для удобства
+        common = [
+            ("Загрузить изображение", self.load_image),
+            ("Сохранить текущее", self.save_image),
+            ("Сбросить к исходному", self.reset_image),
+        ]
+        for text, cmd in common:
+            tk.Button(tab, text=text, command=cmd).pack(fill="x", pady=2)
+
+        tk.Label(tab, text="Задание 4:", font=("TkDefaultFont", 9, "bold")).pack(
+            anchor="w", pady=(10, 2)
+        )
+        feat_buttons = [
+            ("1) High-pass фильтр", self.highpass_dialog),
+            ("2) Свёртка с матрицей", self.convolution_dialog),
+            ("3) Углы (Харрис)", self.harris_dialog),
+            ("4) Границы (Собель)", self.sobel_dialog),
+        ]
+        for text, cmd in feat_buttons:
+            tk.Button(tab, text=text, command=cmd).pack(fill="x", pady=2)
 
     # ================================================================
     # Функции из второй лабораторной работы
@@ -569,6 +629,8 @@ class ImageLabApp:
             return
         img = Image.open(fname).convert("RGB")
         self.img_w, self.img_h = img.size
+        self.orig_w, self.orig_h = img.size
+        self.zoom = 1.0
         self.original_pixels = pil_to_pixels(img)
         self.current_pixels = copy.deepcopy(self.original_pixels)
         self.display_current()
@@ -577,7 +639,34 @@ class ImageLabApp:
     def reset_image(self):
         if self.original_pixels is None:
             return
+        self.zoom = 1.0
         self.current_pixels = copy.deepcopy(self.original_pixels)
+        self.display_current()
+
+    # заголовок окна
+    def update_title(self):
+        if not self.img_w or not self.img_h:
+            self.root.title("Задание 4")
+            return
+        text = f"{self.img_w}*{self.img_h}"
+        if (self.img_w, self.img_h) != (self.orig_w, self.orig_h):
+            text += f" (исходное {self.orig_w}*{self.orig_h})"
+        text += f" | масштаб *{self.zoom:.4g}"
+        self.root.title(f"Задание 4 - {text}")
+
+    def zoom_image(self, factor):
+        if self.current_pixels is None:
+            return
+        pil = pixels_to_pil(self.current_pixels)
+        nw = max(1, int(round(pil.width * factor)))
+        nh = max(1, int(round(pil.height * factor)))
+        if (nw, nh) == (pil.width, pil.height):
+            return
+        # ресемплируется через PIL.resize с интерполяцией LANCZOS (сглаживание)
+        pil = pil.resize((nw, nh), Image.LANCZOS)
+        self.img_w, self.img_h = nw, nh
+        self.current_pixels = pil_to_pixels(pil)
+        self.zoom *= factor
         self.display_current()
 
     # перерисовка
@@ -590,6 +679,7 @@ class ImageLabApp:
         self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
         self.canvas.config(scrollregion=(0, 0, pil.width, pil.height))
         self.rect_id = None
+        self.update_title()
 
     # 2) ч/б представление изображения и три его цветовых составляющих и их гистограммы
     def show_channels(self):
@@ -1157,7 +1247,7 @@ class ImageLabApp:
 
         listbox.bind("<<ListboxSelect>>", on_select)
 
-        tk.Label(top, text="Матрица n×n (числа через пробел/запятую):").pack(
+        tk.Label(top, text="Матрица n*n (числа через пробел/запятую):").pack(
             anchor="w", pady=(6, 0)
         )
         tk.Entry(top, textvariable=matrix_var, width=48).pack(anchor="w")
@@ -1193,7 +1283,7 @@ class ImageLabApp:
                 return float_result_to_gray(raw, norm_sum, normalize, add128)
 
             sel = listbox.curselection()
-            mname = names[sel[0]] if sel else f"{n}×{n}"
+            mname = names[sel[0]] if sel else f"{n}*{n}"
             opts = []
             if normalize:
                 opts.append("норм")
