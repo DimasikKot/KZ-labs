@@ -623,7 +623,7 @@ class ImageLabApp:
             self.show_image_window(f"Канал {name}", ch_pixels, channel_idx=idx)
             self.show_histogram_window(f"Гистограмма {name}", hist, color)
 
-    # изображение в отдельном окне
+    # 2 def) изображение в отдельном окне
     def show_image_window(self, title, pixels, channel_idx=None):
         top = tk.Toplevel(self.root)
         top.title(title)
@@ -664,7 +664,7 @@ class ImageLabApp:
 
         redraw()
 
-    # гистограмма яркости в отдельном окне
+    # 2 def) гистограмма яркости в отдельном окне
     def show_histogram_window(self, title, hist, color):
         top = tk.Toplevel(self.root)
         top.title(title)
