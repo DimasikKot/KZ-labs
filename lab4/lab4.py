@@ -7,11 +7,6 @@ import re
 import threading
 
 
-# ============================================================
-# Общие вспомогательные функции
-# ============================================================
-
-
 # ограничение диапазона яркости
 def clamp(v):
     if v < 0:
@@ -41,13 +36,6 @@ def pixels_to_pil(pixels):
     return img
 
 
-# ============================================================
-# Функции для градационных (ч/б) изображений.
-# Все фильтры задания 4 считаются по яркости, результат
-# возвращается в градациях серого и потом переводится в RGB.
-# ============================================================
-
-
 # перевод RGB-изображения в градации серого
 def rgb_to_gray(pixels):
     """Интенсивность каждого пикселя - среднее арифметическое каналов R,G,B."""
@@ -60,13 +48,8 @@ def gray_to_rgb(gray):
     return [[(v, v, v) for v in row] for row in gray]
 
 
-# ------------------------------------------------------------
-# Свёртка с матрицей произвольного размера (п.2 задания)
-# ------------------------------------------------------------
-
-
 def convolve2d(gray, kernel):
-    """Свёртка градационного изображения с матрицей kernel (список списков float).
+    """Свёртка ЧБ изображения с матрицей весов (список списков float).
 
     Для каждого пикселя (x,y) результат - взвешенная сумма яркостей
     окрестности: out[y][x] = sum( kernel[ky][kx] * gray[y+ky-r][x+kx-r] ),
@@ -105,7 +88,7 @@ def convolve2d(gray, kernel):
     return out
 
 
-def float_result_to_gray(vals, norm_sum, normalize, add128):
+def float_result_to_gray(vals, norm_sum, normalize: bool, add128: bool):
     """Перевод float-результата свёртки в градации серого (0..255).
 
     norm_sum - сумма всех коэффициентов матрицы.
@@ -130,11 +113,6 @@ def float_result_to_gray(vals, norm_sum, normalize, add128):
                 v += 128
             orow[x] = clamp(v)
     return out
-
-
-# ------------------------------------------------------------
-# Размытие (нужно для high-pass фильтра, п.1 задания)
-# ------------------------------------------------------------
 
 
 def convolve1d(gray, kernel, r, horizontal):
@@ -202,18 +180,16 @@ def blur_gray(gray, method, param):
     """
     if method == "gauss":
         kernel, r = gaussian_kernel_1d(param)
+        print("gauss", kernel)
     else:
         r = max(1, int(param))
         kernel = [1.0 / (2 * r + 1)] * (2 * r + 1)
+        print("box", kernel)
     tmp = convolve1d(gray, kernel, r, horizontal=True)
     return convolve1d(tmp, kernel, r, horizontal=False)
 
 
-# ------------------------------------------------------------
-# High-pass фильтр (п.1 задания)
-# ------------------------------------------------------------
-
-
+# 1)
 def highpass_gray(gray, blurred, c, shift):
     """High-pass фильтрация: ВЧ = ИСХ – РАЗМ*с.
 
@@ -238,11 +214,122 @@ def highpass_gray(gray, blurred, c, shift):
     return out
 
 
-# ------------------------------------------------------------
-# Оператор Собеля - выделение границ (п.4 задания)
-# ------------------------------------------------------------
+# 2)
+MATRICES = {
+    "Тождественная 1*1": [[1]],
+    "Размытие 3*3": [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+    "Размытие 5*5": [[1] * 5 for _ in range(5)],
+    "Резкость": [[0, -1, 0], [-1, 5, -1], [0, -1, 0]],
+    "Собель по X": [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]],
+    "Собель по Y": [[-1, -2, -1], [0, 0, 0], [1, 2, 1]],
+    "Оператор Щарра по X": [[+3, +10, +3], [0, 0, 0], [-3, -10, -3]],
+    "Оператор Щарра по Y": [[+3, 0, -3], [+10, 0, -10], [+3, 0, -3]],
+    "Лапласиан 1": [[0, 1, 0], [1, -4, 1], [0, 1, 0]],
+    "Лапласиан 1 (обратный)": [[0, -1, 0], [-1, 4, -1], [0, -1, 0]],
+    "Лапласиан 2": [[1, 1, 1], [1, -8, 1], [1, 1, 1]],
+    "Лапласиан 2 (обратный)": [[-1, -1, -1], [-1, 8, -1], [-1, -1, -1]],
+    "Лапласиан 3": [[-1, 2, -1], [2, -4, 2], [-1, 2, -1]],
+    "Лапласиан 3 (обратный)": [[1, -2, 1], [-2, 4, -2], [1, -2, 1]],
+    "Тиснение": [[-2, -1, 0], [-1, 1, 1], [0, 1, 2]],
+}
 
-# ядра Собеля по X и по Y (отвечают за горизонтальные и вертикальные перепады)
+
+def parse_matrix(text):
+    """Разбирает строку с коэффициентами матрицы.
+
+    Числа могут разделяться пробелами, запятыми, точками с запятой
+    или переводами строк - всё это единый ввод n*n элементов.
+    Количество элементов должно быть полным квадратом n*n.
+    Возвращает матрицу n*n из float. При ошибке - ValueError.
+    """
+    toks = [t for t in re.split(r"[\s,;]+", text.strip()) if t]
+    vals = []
+    for t in toks:
+        try:
+            vals.append(float(t))
+        except ValueError:
+            raise ValueError(f"не число: «{t}»")
+    total = len(vals)
+    n = math.isqrt(total)
+    if n * n != total or n < 1:
+        raise ValueError(
+            f"элементов: {total}, а нужно квадрат числа (1, 4, 9, 16, ...)"
+        )
+    return [vals[i * n : (i + 1) * n] for i in range(n)]
+
+
+def matrix_to_text(kernel):
+    """Превращает матрицу в строку чисел через пробел - для поля ввода."""
+    return " ".join(str(int(v) if v == int(v) else v) for row in kernel for v in row)
+
+
+# 3) нахождение углов методом Харриса
+def smooth_float(vals, radius):
+    """box blur"""
+    n = 2 * radius + 1
+    kernel = [1.0 / n] * n
+    tmp = convolve1d(vals, kernel, radius, horizontal=True)
+    return convolve1d(tmp, kernel, radius, horizontal=False)
+
+
+def harris_corners(gray, thresh_frac, win=3):
+    """Поиск углов методом Харриса.
+
+    Идея: в углу яркость меняется сразу в двух направлениях,
+    поэтому локальные градиенты Ix и Iy велики и не коррелированы.
+
+    1) Ix, Iy - ЧБ изображения (свёртки с ядрами Собеля).
+    2) Тензор сглаживания 3*3 (smooth_float).
+    3) Отклик R = det(M) - k*(trace M)^2, k=0.04.
+    Уголам соответствуют большие положительные R.
+    4) Пиксель помечается белым, если R > thresh_frac * max(R).
+    """
+    k_harris = 0.04
+    ix = convolve2d(gray, SOBEL_X)
+    iy = convolve2d(gray, SOBEL_Y)
+
+    h = len(gray)
+    w = len(gray[0])
+    ixx = [[ix[y][x] * ix[y][x] for x in range(w)] for y in range(h)]
+    iyy = [[iy[y][x] * iy[y][x] for x in range(w)] for y in range(h)]
+    ixy = [[ix[y][x] * iy[y][x] for x in range(w)] for y in range(h)]
+
+    # сглаживаем компоненты тензора, чтобы оценка была устойчивой к шуму
+    radius = max(1, win // 2)
+    a = smooth_float(ixx, radius)
+    b = smooth_float(ixy, radius)
+    c = smooth_float(iyy, radius)
+
+    resp = [[0.0] * w for _ in range(h)]
+    maxr = 0.0
+    for y in range(h):
+        rrow = resp[y]
+        ay = a[y]
+        by = b[y]
+        cy = c[y]
+        for x in range(w):
+            av = ay[x]
+            bv = by[x]
+            cv = cy[x]
+            det = av * cv - bv * bv  # Это A*C - B^2
+            tr = av + cv  # Это A + C
+            r = det - k_harris * tr * tr  # Формула Харриса (мера угловатости)
+            rrow[x] = r
+            if r > maxr:
+                maxr = r
+
+    thresh = thresh_frac * maxr
+    out = [[0] * w for _ in range(h)]
+    for y in range(h):
+        orow = out[y]
+        rrow = resp[y]
+        for x in range(w):
+            if rrow[x] > thresh:
+                orow[x] = 255
+    return out
+
+
+# 4) ядра Собеля по X и по Y (отвечают за горизонтальные и вертикальные перепады)
 SOBEL_X = [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]
 SOBEL_Y = [[-1, -2, -1], [0, 0, 0], [1, 2, 1]]
 
@@ -283,134 +370,6 @@ def sobel_edges(gray, thresh_frac):
         for x in range(w):
             orow[x] = clamp(mrow[x]) if mrow[x] >= thresh else 0
     return out
-
-
-# ------------------------------------------------------------
-# Детектор углов Харриса (п.3 задания)
-# ------------------------------------------------------------
-
-
-def smooth_float(vals, radius):
-    """Усреднение float-матрицы окном (2*radius+1)^2.
-
-    Делает две разделимые 1D-свёртки (по строкам и столбцам)
-    с ядром из одинаковых весов - это «box blur» для float-данных.
-    """
-    n = 2 * radius + 1
-    kernel = [1.0 / n] * n
-    tmp = convolve1d(vals, kernel, radius, horizontal=True)
-    return convolve1d(tmp, kernel, radius, horizontal=False)
-
-
-def harris_corners(gray, thresh_frac, win=3):
-    """Поиск углов методом Харриса.
-
-    Идея: в углу яркость меняется сразу в двух направлениях,
-    поэтому локальные градиенты Ix и Iy велики и не коррелированы.
-
-    1) Ix, Iy - градиенты изображения (свёртки с ядрами Собеля).
-    2) Структурный тензор M = [[A,B],[B,C]], где
-    A=сгл(Ix^2), C=сгл(Iy^2), B=сгл(Ix*Iy), «сгл» - сглаживание
-    окном win*win (по умолчанию 3*3).
-    3) Отклик R = det(M) - k*(trace M)^2, k=0.04.
-    Уголам соответствуют большие положительные R.
-    4) Пиксель помечается белым, если R > thresh_frac * max(R).
-    """
-    k_harris = 0.04
-    ix = convolve2d(gray, SOBEL_X)
-    iy = convolve2d(gray, SOBEL_Y)
-
-    h = len(gray)
-    w = len(gray[0])
-    ixx = [[ix[y][x] * ix[y][x] for x in range(w)] for y in range(h)]
-    iyy = [[iy[y][x] * iy[y][x] for x in range(w)] for y in range(h)]
-    ixy = [[ix[y][x] * iy[y][x] for x in range(w)] for y in range(h)]
-
-    # сглаживаем компоненты тензора, чтобы оценка была устойчивой к шуму
-    radius = max(1, win // 2)
-    a = smooth_float(ixx, radius)
-    b = smooth_float(ixy, radius)
-    c = smooth_float(iyy, radius)
-
-    resp = [[0.0] * w for _ in range(h)]
-    maxr = 0.0
-    for y in range(h):
-        rrow = resp[y]
-        ay = a[y]
-        by = b[y]
-        cy = c[y]
-        for x in range(w):
-            av = ay[x]
-            bv = by[x]
-            cv = cy[x]
-            det = av * cv - bv * bv
-            tr = av + cv
-            r = det - k_harris * tr * tr
-            rrow[x] = r
-            if r > maxr:
-                maxr = r
-
-    thresh = thresh_frac * maxr
-    out = [[0] * w for _ in range(h)]
-    for y in range(h):
-        orow = out[y]
-        rrow = resp[y]
-        for x in range(w):
-            if rrow[x] > thresh:
-                orow[x] = 255
-    return out
-
-
-# ------------------------------------------------------------
-# Стандартные матрицы для свёртки (п.2.1 задания)
-# ------------------------------------------------------------
-
-MATRICES = {
-    "Тождественная 1*1": [[1]],
-    "Размытие 3*3": [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
-    "Размытие 5*5": [[1] * 5 for _ in range(5)],
-    "Резкость": [[0, -1, 0], [-1, 5, -1], [0, -1, 0]],
-    "Собель по X": [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]],
-    "Собель по Y": [[-1, -2, -1], [0, 0, 0], [1, 2, 1]],
-    "Оператор Щарра по X": [[+3, +10, +3], [0, 0, 0], [-3, -10, -3]],
-    "Оператор Щарра по Y": [[+3, 0, -3], [+10, 0, -10], [+3, 0, -3]],
-    "Лапласиан 1": [[0, 1, 0], [1, -4, 1], [0, 1, 0]],
-    "Лапласиан 1 (обратный)": [[0, -1, 0], [-1, 4, -1], [0, -1, 0]],
-    "Лапласиан 2": [[1, 1, 1], [1, -8, 1], [1, 1, 1]],
-    "Лапласиан 2 (обратный)": [[-1, -1, -1], [-1, 8, -1], [-1, -1, -1]],
-    "Лапласиан 3": [[-1, 2, -1], [2, -4, 2], [-1, 2, -1]],
-    "Лапласиан 3 (обратный)": [[1, -2, 1], [-2, 4, -2], [1, -2, 1]],
-    "Тиснение": [[-2, -1, 0], [-1, 1, 1], [0, 1, 2]],
-}
-
-
-def parse_matrix(text):
-    """Разбирает строку с коэффициентами матрицы.
-
-    Числа могут разделяться пробелами, запятыми, точками с запятой
-    или переводами строк - всё это единый ввод n² элементов.
-    Количество элементов должно быть полным квадратом n².
-    Возвращает матрицу n*n из float. При ошибке - ValueError.
-    """
-    toks = [t for t in re.split(r"[\s,;]+", text.strip()) if t]
-    vals = []
-    for t in toks:
-        try:
-            vals.append(float(t))
-        except ValueError:
-            raise ValueError(f"не число: «{t}»")
-    total = len(vals)
-    n = math.isqrt(total)
-    if n * n != total or n < 1:
-        raise ValueError(
-            f"элементов: {total}, а нужно квадрат числа (1, 4, 9, 16, ...)"
-        )
-    return [vals[i * n : (i + 1) * n] for i in range(n)]
-
-
-def matrix_to_text(kernel):
-    """Превращает матрицу в строку чисел через пробел - для поля ввода."""
-    return " ".join(str(int(v) if v == int(v) else v) for row in kernel for v in row)
 
 
 class ImageLabApp:
@@ -601,10 +560,7 @@ class ImageLabApp:
         for text, cmd in feat_buttons:
             tk.Button(tab, text=text, command=cmd).pack(fill="x", pady=2)
 
-    # ================================================================
     # Функции из второй лабораторной работы
-    # ================================================================
-
     # 1) загрузить изображение
     def load_image(self):
         fname = filedialog.askopenfilename(
@@ -1080,42 +1036,7 @@ class ImageLabApp:
         pixels_to_pil(self.current_pixels).save(fname)
         messagebox.showinfo("Сохранение", f"Файл сохранён:\n{fname}")
 
-    # ================================================================
-    # Вспомогательные методы для запуска тяжёлых вычислений
-    # ================================================================
-
-    # Тяжёлые фильтры считаются в отдельном потоке, чтобы окно
-    # не "зависало". func() выполняется в потоке и возвращает
-    # градационное изображение (список списков int), а on_done
-    # вызывается в главном потоке с этим результатом.
-    def run_in_thread(self, func, on_done):
-        self.root.config(cursor="watch")
-
-        def worker():
-            try:
-                result = func()
-                err = None
-            except Exception as e:  # ошибка должна показаться пользователю
-                result, err = None, e
-            self.root.after(0, lambda: self.on_thread_done(result, err, on_done))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def on_thread_done(self, result, err, on_done):
-        self.root.config(cursor="")
-        if err is not None:
-            messagebox.showerror("Ошибка вычисления", str(err))
-            return
-        on_done(result)
-
-    def show_gray_result(self, title, gray):
-        """Показывает градационный результат в отдельном окне."""
-        self.show_image_window(title, gray_to_rgb(gray))
-
-    # ================================================================
     # Задание 4, п.1 - High-pass фильтр
-    # ================================================================
-
     def highpass_window(self):
         """Окно настройки high-pass фильтра.
 
@@ -1201,15 +1122,12 @@ class ImageLabApp:
 
         tk.Button(top, text="Построить", command=compute).pack(pady=6)
 
-    # ================================================================
     # Задание 4, п.2 - свёртка с произвольной матрицей
-    # ================================================================
-
     def convolution_window(self):
         """Окно настройки свёртки.
 
         Можно выбрать стандартную матрицу из списка или ввести
-        свою - все коэффициенты n² записываются в одно поле через
+        свою - все коэффициенты n*n записываются в одно поле через
         пробел или запятую. Галочка «Нормализация» включает деление
         на сумму коэффициентов, галочка «+128» прибавляет 128 к
         результату перед обрезкой диапазона.
@@ -1287,10 +1205,7 @@ class ImageLabApp:
 
         tk.Button(top, text="Применить", command=compute).pack(pady=6)
 
-    # ================================================================
     # Задание 4, п.3 - углы (метод Харриса)
-    # ================================================================
-
     def harris_window(self):
         """Окно настройки детектора углов Харриса.
 
@@ -1315,12 +1230,6 @@ class ImageLabApp:
         tk.Label(fr, text="Окно сглаживания (нечётное):").pack(side="left")
         win_var = tk.StringVar(value="3")
         tk.Entry(fr, textvariable=win_var, width=6).pack(side="left", padx=4)
-
-        tk.Label(
-            top,
-            text="Белые точки - обнаруженные углы (чёрный фон).",
-            fg="gray",
-        ).pack(anchor="w", pady=4)
 
         def compute():
             try:
@@ -1348,10 +1257,7 @@ class ImageLabApp:
 
         tk.Button(top, text="Построить", command=compute).pack(pady=6)
 
-    # ================================================================
     # Задание 4, п.4 - границы (оператор Собеля)
-    # ================================================================
-
     def sobel_window(self):
         """Окно настройки выделения границ оператором Собеля.
 
@@ -1370,12 +1276,6 @@ class ImageLabApp:
         tk.Label(fr, text="Порог, % от max градиента:").pack(side="left")
         thr_var = tk.StringVar(value="10.0")
         tk.Entry(fr, textvariable=thr_var, width=8).pack(side="left", padx=4)
-
-        tk.Label(
-            top,
-            text="Яркие линии - границы объектов на чёрном фоне.",
-            fg="gray",
-        ).pack(anchor="w", pady=4)
 
         def compute():
             try:
@@ -1397,6 +1297,36 @@ class ImageLabApp:
             )
 
         tk.Button(top, text="Построить", command=compute).pack(pady=6)
+
+    # Вспомогательные методы для запуска тяжёлых вычислений
+
+    # Тяжёлые фильтры считаются в отдельном потоке, чтобы окно
+    # не "зависало". func() выполняется в потоке и возвращает
+    # градационное изображение (список списков int), а on_done
+    # вызывается в главном потоке с этим результатом.
+    def run_in_thread(self, func, on_done):
+        self.root.config(cursor="watch")
+
+        def worker():
+            try:
+                result = func()
+                err = None
+            except Exception as e:  # ошибка должна показаться пользователю
+                result, err = None, e
+            self.root.after(0, lambda: self.on_thread_done(result, err, on_done))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def on_thread_done(self, result, err, on_done):
+        self.root.config(cursor="")
+        if err is not None:
+            messagebox.showerror("Ошибка вычисления", str(err))
+            return
+        on_done(result)
+
+    def show_gray_result(self, title, gray):
+        """Показывает градационный результат в отдельном окне."""
+        self.show_image_window(title, gray_to_rgb(gray))
 
 
 if __name__ == "__main__":
