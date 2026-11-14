@@ -242,9 +242,9 @@ def parse_matrix(text):
     Количество элементов должно быть полным квадратом n*n.
     Возвращает матрицу n*n из float. При ошибке - ValueError.
     """
-    toks = [t for t in re.split(r"[\s,;]+", text.strip()) if t]
+    tokens = [t for t in re.split(r"[\s,;]+", text.strip()) if t]
     vals = []
-    for t in toks:
+    for t in tokens:
         try:
             vals.append(float(t))
         except ValueError:
@@ -290,11 +290,16 @@ def harris_corners(gray, thresh_frac, win=3):
 
     h = len(gray)
     w = len(gray[0])
+    # Насколько сильно меняется яркость по горизонтали в этом окне (всегда ≥0).
     ixx = [[ix[y][x] * ix[y][x] for x in range(w)] for y in range(h)]
+    # Насколько сильно меняется яркость по вертикали в этом окне (всегда ≥0).
     iyy = [[iy[y][x] * iy[y][x] for x in range(w)] for y in range(h)]
+    # Корреляция изменений.
+    # Если яркость растет и по X, и по Y одновременно, это число большое положительное.
+    # Если по X растет, а по Y падает — большое отрицательное.
     ixy = [[ix[y][x] * iy[y][x] for x in range(w)] for y in range(h)]
 
-    # сглаживаем компоненты тензора, чтобы оценка была устойчивой к шуму
+    # Сглаживаем компоненты тензора, чтобы оценка была устойчивой к шуму
     radius = max(1, win // 2)
     a = smooth_float(ixx, radius)
     b = smooth_float(ixy, radius)
