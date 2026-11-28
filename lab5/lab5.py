@@ -2,6 +2,7 @@ import copy
 import math
 import threading
 import tkinter as tk
+from collections.abc import Sequence
 from tkinter import filedialog, messagebox, ttk
 
 import numpy as np
@@ -420,7 +421,7 @@ def select_diverse_peaks(peaks, k, min_dist=8):
     return chosen
 
 
-def kmeans_histogram(hist: list[float], k: int, peaks=None):
+def kmeans_histogram(hist: Sequence[float | int], k: int, peaks=None):
     """k-средних по гистограмме яркости (взвешенный Lloyd).
 
     Кластеры - центры серого. Гистограмма из 256 бинов служит
