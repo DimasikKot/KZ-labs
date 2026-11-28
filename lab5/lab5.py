@@ -7,6 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
+from numpy.typing import NDArray
 from PIL import Image, ImageTk
 
 
@@ -339,7 +340,7 @@ def find_peaks(hist):
     for i in range(1, 255):
         if hist[i] > hist[i - 1] and hist[i] >= hist[i + 1] and hist[i] >= min_h:
             peaks.append(i)
-    peaks.sort(key=lambda i: hist[i], reverse=True)
+    peaks.sort(key=lambda index: hist[index], reverse=True)
     return peaks
 
 
@@ -434,7 +435,7 @@ def kmeans_histogram(hist: Sequence[float | int], k: int, peaks=None):
     Возвращает отсортированный список центров.
     """
     k = max(2, int(k))
-    weights: np.ndarray = np.array(hist, dtype=np.float64)
+    weights: NDArray[np.float64] = np.array(hist, dtype=np.float64)
     total = weights.sum()
     bins = np.arange(256, dtype=np.float64)
     if total <= 0:
