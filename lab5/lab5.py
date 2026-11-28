@@ -288,9 +288,10 @@ def canny_edges(gray, sigma, low_frac, high_frac):
                     continue
                 xx = x + dx
                 yy = y + dy
-                if 0 <= xx < w and 0 <= yy < h and out[yy][xx] == 0 and (strong[yy][xx] or weak[yy][xx]):
-                    out[yy][xx] = 255
-                    stack.append((xx, yy))
+                if (0 > xx or xx >= w) or (0 > yy or yy >= h) or out[yy][xx] != 0 or not strong[yy][xx] and not weak[yy][xx]:
+                    continue
+                out[yy][xx] = 255
+                stack.append((xx, yy))
     return out
 
 
