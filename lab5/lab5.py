@@ -40,13 +40,13 @@ def pixels_to_pil(pixels):
 
 # перевод RGB-изображения в градации серого
 def rgb_to_gray(pixels):
-    """Интенсивность каждого пикселя - среднее арифметическое каналов R,G,B."""
+    """Интенсивность каждого пикселя - среднее арифметическое каналов R, G, B."""
     return [[(r + g + b) // 3 for (r, g, b) in row] for row in pixels]
 
 
 # перевод градаций серого в RGB (одинаковые каналы)
 def gray_to_rgb(gray):
-    """Каждое значение яркости v превращается в пиксель (v,v,v)."""
+    """Каждое значение яркости v превращается в пиксель (v, v, v)."""
     return [[(v, v, v) for v in row] for row in gray]
 
 
@@ -134,7 +134,7 @@ def gaussian_kernel_1d(sigma):
 def blur_gray(gray, method, param):
     """Размытие градационного изображения.
 
-    method='box'  - усреднение по квадратному окну радиуса param;
+    method='box' - усреднение по квадратному окну радиуса param;
     method='gauss'- гауссово размытие с СКО (сигмой) param.
 
     Применяется разделимая свёртка: сначала по строкам, затем по столбцам.
@@ -148,15 +148,16 @@ def blur_gray(gray, method, param):
     return convolve1d(tmp, kernel, r, horizontal=False)
 
 
-# ядра Собеля (отвечают за горизонтальные и вертикальные перепады)
+# ядра Собеля
 SOBEL_X = [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]
 SOBEL_Y = [[-1, -2, -1], [0, 0, 0], [1, 2, 1]]
 
 
-def sobel_magnitude(gray):
+# Возвращает матрицу float-значений «силы края» и её максимум (для задания порога в процентах).
+def sobel_magnitude(gray) -> tuple[list[list[float]], float]:
     """Модуль градиента Собеля G = sqrt(Gx^2 + Gy^2).
 
-    Возвращает (mag, maxv): матрицу float-значений «силы края»
+    Возвращает (magnitude, max_value): матрицу float-значений «силы края»
     и её максимум (для задания порога в процентах).
     """
     gx = convolve2d(gray, SOBEL_X)
@@ -164,22 +165,33 @@ def sobel_magnitude(gray):
     h = len(gray)
     w = len(gray[0])
 
-    mag = [[0.0] * w for _ in range(h)]
+    magnitude = [[0.0] * w for _ in range(h)]
     maxv = 0.0
     for y in range(h):
-        mrow = mag[y]
+        mrow = magnitude[y]
         xrow = gx[y]
         yrow = gy[y]
         for x in range(w):
             v = math.hypot(xrow[x], yrow[x]) / 4.0
             mrow[x] = v
-            if v > maxv:
-                maxv = v
-    return mag, maxv
+            maxv = max(maxv, v)
+    return magnitude, maxv
 
 
-# ============ Задание 1: сегментация через поиск неоднородностей ============
+def binarize(matrix, threshold):
+    """Бинаризация матрицы: 255, где значение >= threshold, иначе 0."""
+    h = len(matrix)
+    w = len(matrix[0])
+    out = [[0] * w for _ in range(h)]
+    for y in range(h):
+        orow = out[y]
+        mrow = matrix[y]
+        for x in range(w):
+            orow[x] = 255 if mrow[x] >= threshold else 0
+    return out
 
+
+# Задание 1: сегментация через поиск неоднородностей
 def sobel_edges(gray, thresh_frac):
     """Карта границ по модулю градиента Собеля.
 
@@ -187,17 +199,8 @@ def sobel_edges(gray, thresh_frac):
     считаются однородными участками и обнуляются - остаются только
     границы неоднородностей (сегменты отделены друг от друга).
     """
-    mag, maxv = sobel_magnitude(gray)
-    thresh = thresh_frac * maxv
-    h = len(gray)
-    w = len(gray[0])
-    out = [[0] * w for _ in range(h)]
-    for y in range(h):
-        orow = out[y]
-        mrow = mag[y]
-        for x in range(w):
-            orow[x] = 255 if mrow[x] >= thresh else 0
-    return out
+    magnitude, maxv = sobel_magnitude(gray)
+    return binarize(magnitude, thresh_frac * maxv)
 
 
 def canny_edges(gray, sigma, low_frac, high_frac):
@@ -206,11 +209,11 @@ def canny_edges(gray, sigma, low_frac, high_frac):
     1) Гауссово размытие (подавление шума) с параметром sigma.
     2) Градиент Собеля -> модуль и направление.
     3) Нежёсткий максимум (NMS): точка остаётся, только если её
-       модуль градиента больше соседей вдоль направления градиента
-       (направление квантуется до 0/45/90/135 градусов).
+    модуль градиента больше соседей вдоль направления градиента
+    (направление квантуется до 0/45/90/135 градусов).
     4) Гистерезис: пиксели с модулем >= high_frac*max - сильные края;
-       от них по 8-связности подтягиваются пиксели >= low_frac*max -
-       слабые края, связанные с сильными.
+    от них по 8-связности подтягиваются пиксели >= low_frac*max -
+    слабые края, связанные с сильными.
     """
     blurred = blur_gray(gray, "gauss", sigma)
     gx = convolve2d(blurred, SOBEL_X)
@@ -219,11 +222,11 @@ def canny_edges(gray, sigma, low_frac, high_frac):
     w = len(gray[0])
 
     # модуль и сектор направления градиента для каждого пикселя
-    mag = [[0.0] * w for _ in range(h)]
+    magnitude = [[0.0] * w for _ in range(h)]
     sector = [[0] * w for _ in range(h)]
     maxv = 0.0
     for y in range(h):
-        mrow = mag[y]
+        mrow = magnitude[y]
         srow = sector[y]
         xrow = gx[y]
         yrow = gy[y]
@@ -232,11 +235,10 @@ def canny_edges(gray, sigma, low_frac, high_frac):
             vy = yrow[x]
             v = math.hypot(vx, vy)
             mrow[x] = v
-            if v > maxv:
-                maxv = v
+            maxv = max(maxv, v)
             # угол градиента -> сектор 0/1/2/3 (0,45,90,135 градусов)
             ang = math.atan2(vy, vx)
-            srow[x] = int(((ang + math.pi / 8) % (math.pi / 2)) // (math.pi / 4)) % 4
+            srow[x] = int(((ang + math.pi / 8) % (math.pi)) // (math.pi / 4)) % 4
 
     # NMS: сравнение с двумя соседями вдоль направления градиента
     # sector 0 -> горизонталь (E/W), 1 -> диагональ \ (NW/SE),
@@ -245,15 +247,15 @@ def canny_edges(gray, sigma, low_frac, high_frac):
     nms = [[False] * w for _ in range(h)]
     for y in range(h):
         for x in range(w):
-            if mag[y][x] <= 0:
+            if magnitude[y][x] <= 0:
                 continue
             (d1x, d1y), (d2x, d2y) = offsets[sector[y][x]]
             x1 = min(max(x + d1x, 0), w - 1)
             y1 = min(max(y + d1y, 0), h - 1)
             x2 = min(max(x + d2x, 0), w - 1)
             y2 = min(max(y + d2y, 0), h - 1)
-            v = mag[y][x]
-            if v >= mag[y1][x1] and v >= mag[y2][x2]:
+            v = magnitude[y][x]
+            if v >= magnitude[y1][x1] and v >= magnitude[y2][x2]:
                 nms[y][x] = True
 
     low = low_frac * maxv
@@ -264,7 +266,7 @@ def canny_edges(gray, sigma, low_frac, high_frac):
         for x in range(w):
             if not nms[y][x]:
                 continue
-            v = mag[y][x]
+            v = magnitude[y][x]
             if v >= high:
                 strong[y][x] = True
             elif v >= low:
@@ -286,15 +288,13 @@ def canny_edges(gray, sigma, low_frac, high_frac):
                     continue
                 xx = x + dx
                 yy = y + dy
-                if 0 <= xx < w and 0 <= yy < h and out[yy][xx] == 0:
-                    if strong[yy][xx] or weak[yy][xx]:
-                        out[yy][xx] = 255
-                        stack.append((xx, yy))
+                if w > xx >= 0 == out[yy][xx] and 0 <= yy < h and (strong[yy][xx] or weak[yy][xx]):
+                    out[yy][xx] = 255
+                    stack.append((xx, yy))
     return out
 
 
-# ============ Задание 2: сегментация с глобальным порогом ============
-
+# Задание 2: сегментация с глобальным порогом
 def image_histogram(gray):
     """Гистограмма яркости: hist[v] - число пикселей со значением v."""
     hist = [0] * 256
@@ -364,11 +364,10 @@ def ptile_threshold(hist, p):
 
 def iterative_threshold(hist, init=None):
     """Метод последовательных приближений.
-
     Стартовое T0 - либо середина между двумя главными пиками
     (init - их позиции), либо средняя яркость изображения.
     На каждом шаге пиксели делятся порогом на «тёмный» и «светлый»
-    классы, T_new = (mean_dark + mean_light) / 2. Итерации
+    классы, t_new = (mean_dark + mean_light) / 2. Итерации
     продолжаются до сходимости (|dT| < 0.01) или 100 шагов.
     Все средние считаются по гистограмме (быстро и точно).
     """
@@ -397,17 +396,16 @@ def iterative_threshold(hist, init=None):
             break
         m0 = s0 / w0
         m1 = s1 / w1
-        T_new = (m0 + m1) / 2.0
-        if abs(T_new - T) < 0.01:
-            T = T_new
+        t_new = (m0 + m1) / 2.0
+        if abs(t_new - T) < 0.01:
+            T = t_new
             break
-        T = T_new
+        T = t_new
     return T
 
 
 def select_diverse_peaks(peaks, k, min_dist=8):
     """Отбирает до k пиков с минимальным разделением min_dist бинов.
-
     Пики идут по убыванию высоты; пик отбрасывается, если он ближе
     min_dist к уже выбранному - иначе соседние вершины одного и того
     же модального распределения дадут почти одинаковые центры.
@@ -421,7 +419,7 @@ def select_diverse_peaks(peaks, k, min_dist=8):
     return chosen
 
 
-def kmeans_histogram(hist, k, peaks=None):
+def kmeans_histogram(hist: list[float], k: int, peaks=None):
     """k-средних по гистограмме яркости (взвешенный Lloyd).
 
     Кластеры - центры серого. Гистограмма из 256 бинов служит
@@ -434,7 +432,7 @@ def kmeans_histogram(hist, k, peaks=None):
     Возвращает отсортированный список центров.
     """
     k = max(2, int(k))
-    weights = np.array(hist, dtype=np.float64)
+    weights: np.ndarray = np.array(hist, dtype=np.float64)
     total = weights.sum()
     bins = np.arange(256, dtype=np.float64)
     if total <= 0:
@@ -482,15 +480,7 @@ def kmeans_histogram(hist, k, peaks=None):
 
 def segment_threshold(gray, T):
     """Бинарная сегментация по глобальному порогу: 255 если v >= T."""
-    h = len(gray)
-    w = len(gray[0])
-    out = [[0] * w for _ in range(h)]
-    for y in range(h):
-        orow = out[y]
-        grow = gray[y]
-        for x in range(w):
-            orow[x] = 255 if grow[x] >= T else 0
-    return out
+    return binarize(gray, T)
 
 
 def segment_kmeans(gray, centers):
@@ -515,8 +505,7 @@ def segment_kmeans(gray, centers):
     return out
 
 
-# ============ Задание 3: адаптивный (локальный) порог ============
-
+# Задание 3: адаптивный (локальный) порог
 def adaptive_threshold(gray, win, method, t_const):
     """Адаптивная пороговая сегментация.
 
@@ -531,8 +520,7 @@ def adaptive_threshold(gray, win, method, t_const):
     a = np.asarray(gray, dtype=np.float64)
     h, w = a.shape
     win = int(win)
-    if win < 3:
-        win = 3
+    win = max(win, 3)
     if win % 2 == 0:
         win += 1
     r = win // 2
@@ -559,6 +547,8 @@ def adaptive_threshold(gray, win, method, t_const):
 
 class ImageLabApp:
     def __init__(self, root):
+        self.zoom_bar = None
+        self.canvas = None
         self.root = root
         self.root.title("Задание 5")
         self.original_pixels = None
@@ -624,7 +614,7 @@ class ImageLabApp:
         self._build_tab2(tab2)
         self._build_tab3(tab3)
 
-    # ---------- Задание 1: сегментация через края ----------
+    # Задание 1: сегментация через края
     def _build_tab1(self, tab):
         tk.Label(
             tab,
@@ -650,7 +640,7 @@ class ImageLabApp:
         """Карта неоднородностей оператором Собеля.
 
         Порог задаётся в процентах от максимального градиента:
-        всё, что слабее, - однородные участки (фон).
+        всё, что слабее - однородные участки (фон).
         """
         if self.current_pixels is None:
             messagebox.showwarning("Нет изображения", "Сначала загрузите изображение.")
@@ -734,7 +724,7 @@ class ImageLabApp:
 
         tk.Button(top, text="Построить", command=compute).pack(pady=6)
 
-    # ---------- Задание 2: глобальный порог ----------
+    # Задание 2: глобальный порог
     def _build_tab2(self, tab):
         tk.Label(
             tab,
@@ -828,7 +818,7 @@ class ImageLabApp:
         def job():
             if method == "ptile":
                 T = ptile_threshold(hist, p)
-                seg = segment_threshold(gray, T)
+                seg = binarize(gray, T)
                 marks = [(T, "red")]
                 info = f"T = {T:.1f}"
                 return seg, hist, marks, info
@@ -844,7 +834,7 @@ class ImageLabApp:
                     # T0 - середина между двумя самыми высокими пиками
                     init = (div[0] + div[1]) / 2.0
                 T = iterative_threshold(shist, init=init)
-                seg = segment_threshold(gray, T)
+                seg = binarize(gray, T)
                 marks = [(T, "red")]
                 info = f"T = {T:.1f}"
                 return seg, shist, marks, info
@@ -882,7 +872,7 @@ class ImageLabApp:
         hist = image_histogram(gray)
         self.show_histogram_window("Гистограмма яркости", hist, "black")
 
-    # ---------- Задание 3: адаптивный порог ----------
+    # Задание 3: адаптивный порог
     def _build_tab3(self, tab):
         tk.Label(
             tab,
@@ -949,7 +939,7 @@ class ImageLabApp:
             ),
         )
 
-    # ---------- общие методы ----------
+    # общие методы
     def load_image(self):
         fname = filedialog.askopenfilename(
             title="Выберите изображение",
@@ -989,8 +979,8 @@ class ImageLabApp:
         if self.current_pixels is None:
             return
         pil = pixels_to_pil(self.current_pixels)
-        nw = max(1, int(round(pil.width * factor)))
-        nh = max(1, int(round(pil.height * factor)))
+        nw = max(1, round(pil.width * factor))
+        nh = max(1, round(pil.height * factor))
         if (nw, nh) == (pil.width, pil.height):
             return
         pil = pil.resize((nw, nh), Image.LANCZOS)
@@ -1029,7 +1019,7 @@ class ImageLabApp:
             try:
                 result = func()
                 err = None
-            except Exception as e:
+            except (ValueError, TypeError, IndexError, ArithmeticError) as e:
                 result, err = None, e
             self.root.after(0, lambda: self.on_thread_done(result, err, on_done))
 
