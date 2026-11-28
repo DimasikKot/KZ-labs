@@ -411,7 +411,7 @@ def select_diverse_peaks(peaks, k, min_dist=8):
     min_dist к уже выбранному - иначе соседние вершины одного и того
     же модального распределения дадут почти одинаковые центры.
     """
-    chosen = []
+    chosen = [] # Выбранные
     for p in peaks:
         if all(abs(p - c) >= min_dist for c in chosen):
             chosen.append(p)
@@ -518,8 +518,8 @@ def adaptive_threshold(gray, win, method, t_const):
     Окна строятся через sliding_window_view (numpy), поэтому
     работает быстро даже для больших изображений.
     """
-    a = np.asarray(gray, dtype=np.float64)
-    h, w = a.shape
+    gray_array = np.asarray(gray, dtype=np.float64)
+    h, w = gray_array.shape
     win = int(win)
     win = max(win, 3)
     if win % 2 == 0:
@@ -527,7 +527,7 @@ def adaptive_threshold(gray, win, method, t_const):
     r = win // 2
 
     # дублирование края при дополнении изображения
-    pad = np.pad(a, ((r, r), (r, r)), mode="edge")
+    pad = np.pad(gray_array, ((r, r), (r, r)), mode="edge")
     out = np.zeros((h, w), dtype=np.uint8)
 
     for y in range(h):
@@ -540,8 +540,8 @@ def adaptive_threshold(gray, win, method, t_const):
             stat = np.median(win_view, axis=(1, 2))
         else:  # minmax
             stat = (win_view.min(axis=(1, 2)) + win_view.max(axis=(1, 2))) / 2.0
-        thr = stat - float(t_const)
-        out[y] = (a[y] > thr).astype(np.uint8) * 255
+        threshold = stat - float(t_const)
+        out[y] = (gray_array[y] > threshold).astype(np.uint8) * 255
 
     return out.tolist()
 
@@ -654,24 +654,24 @@ class ImageLabApp:
         fr = tk.Frame(top)
         fr.pack(fill="x", pady=4)
         tk.Label(fr, text="Порог, % от max градиента:").pack(side="left")
-        thr_var = tk.StringVar(value="10.0")
-        tk.Entry(fr, textvariable=thr_var, width=8).pack(side="left", padx=4)
+        threshold_var = tk.StringVar(value="10.0")
+        tk.Entry(fr, textvariable=threshold_var, width=8).pack(side="left", padx=4)
 
         def compute():
             try:
-                thr_frac = float(thr_var.get()) / 100.0
+                threshold_frac = float(threshold_var.get()) / 100.0
             except ValueError:
                 messagebox.showerror("Ошибка", "Порог должен быть числом.")
                 return
             gray = rgb_to_gray(self.current_pixels)
 
             def job():
-                return sobel_edges(gray, thr_frac)
+                return sobel_edges(gray, threshold_frac)
 
             self.run_in_thread(
                 job,
                 lambda g: self.show_gray_result(
-                    f"Сегментация (Собель, {thr_frac*100:.0f}%)", g
+                    f"Сегментация (Собель, {threshold_frac*100:.0f}%)", g
                 ),
             )
 
@@ -769,11 +769,6 @@ class ImageLabApp:
         tk.Label(fr, text="Сглаживаний гистограммы:").pack(side="left")
         self._sm_var = tk.StringVar(value="0")
         tk.Entry(fr, textvariable=self._sm_var, width=6).pack(side="left", padx=4)
-        tk.Label(
-            fr,
-            text="(для 2.2 и 2.3: пики -> init/веса)",
-            fg="gray",
-        ).pack(side="left", padx=4)
 
         tk.Button(tab, text="Построить сегментацию", command=self.global_segment).pack(
             fill="x", pady=6
