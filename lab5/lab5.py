@@ -288,7 +288,7 @@ def canny_edges(gray, sigma, low_frac, high_frac):
                     continue
                 xx = x + dx
                 yy = y + dy
-                if w > xx >= 0 == out[yy][xx] and 0 <= yy < h and (strong[yy][xx] or weak[yy][xx]):
+                if 0 <= xx < w and 0 <= yy < h and out[yy][xx] == 0 and (strong[yy][xx] or weak[yy][xx]):
                     out[yy][xx] = 255
                     stack.append((xx, yy))
     return out
@@ -378,7 +378,7 @@ def iterative_threshold(hist, init=None):
 
     # начальное значение
     if init is not None:
-        T = init
+        T = init # T - это порог, который мы ищем
     else:
         T = sum(i * w for i, w in enumerate(weights)) / total
 
@@ -559,6 +559,7 @@ class ImageLabApp:
         self.orig_h = 0
         self.zoom = 1.0
         self.photo = None
+        self._window_photos = []
         self.build_ui()
 
     def build_ui(self):
@@ -983,7 +984,7 @@ class ImageLabApp:
         nh = max(1, round(pil.height * factor))
         if (nw, nh) == (pil.width, pil.height):
             return
-        pil = pil.resize((nw, nh), Image.LANCZOS)
+        pil = pil.resize((nw, nh), Image.Resampling.LANCZOS)
         self.img_w, self.img_h = nw, nh
         self.current_pixels = pil_to_pixels(pil)
         self.zoom *= factor
@@ -1045,7 +1046,7 @@ class ImageLabApp:
         photo = ImageTk.PhotoImage(pil)
         canvas.config(width=pil.width, height=pil.height)
         canvas.create_image(0, 0, anchor="nw", image=photo)
-        canvas.image = photo  # держим ссылку, иначе Tk её съест
+        self._window_photos.append(photo)  # держим ссылку, иначе Tk её съест
 
     def show_histogram_window(self, title, hist, color, marks=None):
         top = tk.Toplevel(self.root)
@@ -1070,6 +1071,6 @@ class ImageLabApp:
 
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    app = ImageLabApp(root)
-    root.mainloop()
+    tk_root = tk.Tk()
+    app = ImageLabApp(tk_root)
+    tk_root.mainloop()
