@@ -212,7 +212,8 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
                 'optimizer_state_dict': optimizer.state_dict(),
                 'val_acc': val_acc,
                 'val_loss': val_loss,
-                'model_type': model_type
+                'model_type': model_type,
+                'model_class': model.__class__.__name__
             }, best_model_path)
             if log_callback:
                 log_callback(f"Saved best model with validation accuracy: {val_acc:.2f}%")
@@ -229,7 +230,8 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
                 'val_acc': val_acc,
                 'val_loss': val_loss,
                 'history': history,
-                'model_type': model_type
+                'model_type': model_type,
+                'model_class': model.__class__.__name__
             }, checkpoint_path)
     
     if writer:

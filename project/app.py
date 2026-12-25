@@ -159,14 +159,9 @@ class EmotionRecognitionApp:
         if best_model_path.exists():
             try:
                 device = 'cuda' if torch.cuda.is_available() else 'cpu'
-                # Try to load with selected model type, fallback to None to auto-detect
-                model_type = self.model_type_var.get()
-                try:
-                    self.model = EmotionRecognizer(str(best_model_path), model_type=model_type, device=device)
-                    loaded_type = model_type
-                except Exception:  # noqa: BLE001
-                    self.model = EmotionRecognizer(str(best_model_path), model_type=None, device=device)
-                    loaded_type = self.model.model_type
+                # Always use None to auto-detect model type from checkpoint
+                self.model = EmotionRecognizer(str(best_model_path), model_type=None, device=device)
+                loaded_type = self.model.model_type
                 
                 self.model_status_label.config(
                     text=f"Модель загружена ({device}, {loaded_type})",
@@ -190,14 +185,9 @@ class EmotionRecognitionApp:
         if file_path:
             try:
                 device = 'cuda' if torch.cuda.is_available() else 'cpu'
-                # Try to load with selected model type, fallback to None to auto-detect
-                model_type = self.model_type_var.get()
-                try:
-                    self.model = EmotionRecognizer(file_path, model_type=model_type, device=device)
-                    loaded_type = model_type
-                except Exception:  # noqa: BLE001
-                    self.model = EmotionRecognizer(file_path, model_type=None, device=device)
-                    loaded_type = self.model.model_type
+                # Always use None to auto-detect model type from checkpoint
+                self.model = EmotionRecognizer(file_path, model_type=None, device=device)
+                loaded_type = self.model.model_type
                 
                 self.model_status_label.config(
                     text=f"Модель загружена ({device}, {loaded_type})",

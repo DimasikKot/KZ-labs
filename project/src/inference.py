@@ -50,8 +50,45 @@ class EmotionRecognizer:
         if self.model_type is None:
             self.model_type = checkpoint.get('model_type', 'standard')
         
-        model = get_model(model_type=self.model_type, num_classes=7)
-        model.load_state_dict(checkpoint['model_state_dict'])
+        # Try to load with specified model_type, fallback to auto-detection
+        try:
+            model = get_model(model_type=self.model_type, num_classes=7)
+            model.load_state_dict(checkpoint['model_state_dict'])
+        except RuntimeError:
+            # If loading fails, try to auto-detect model type from state_dict
+            state_dict = checkpoint['model_state_dict']
+            
+            # Check for specific keys to identify model type
+            if 'conv6.weight' in state_dict:
+                # Standard model has conv6
+                self.model_type = 'standard'
+            elif 'conv5.weight' in state_dict and 'fc3.weight' in state_dict:
+                # Lite model has conv5 and fc3
+                self.model_type = 'lite'
+            elif 'backbone.fc.1.weight' in state_dict:
+                # ResNet model
+                if 'resnet50' in checkpoint.get('model_type', ''):
+                    self.model_type = 'resnet50'
+                elif 'resnet34' in checkpoint.get('model_type', ''):
+                    self.model_type = 'resnet34'
+                else:
+                    self.model_type = 'resnet18'
+            elif 'backbone.classifier.1.weight' in state_dict:
+                # EfficientNet model
+                if 'efficientnet_b2' in checkpoint.get('model_type', ''):
+                    self.model_type = 'efficientnet_b2'
+                elif 'efficientnet_b1' in checkpoint.get('model_type', ''):
+                    self.model_type = 'efficientnet_b1'
+                else:
+                    self.model_type = 'efficientnet_b0'
+            else:
+                # Default to standard
+                self.model_type = 'standard'
+            
+            print(f"Auto-detected model type: {self.model_type}")
+            model = get_model(model_type=self.model_type, num_classes=7)
+            model.load_state_dict(checkpoint['model_state_dict'])
+        
         model = model.to(self.device)
         model.eval()
         return model
@@ -136,8 +173,11 @@ class EmotionRecognizer:
         # Detect faces
         faces = detect_face(image_bgr)
         
+        # If no faces detected, use the entire image as face (for FER2013-like datasets)
         if len(faces) == 0:
-            return []
+            print("No face detected, using entire image")
+            height, width = image.shape[:2]
+            faces = [(0, 0, width, height)]
         
         results = []
         for face in faces:
