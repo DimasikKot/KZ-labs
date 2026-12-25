@@ -168,22 +168,24 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Используем устройство: {device}\n")
 
-    # Количество эпох
-    epochs = 3
-
     # Список моделей для обучения
-    model_types = ["standard", "lite", "resnet18", "efficientnet_b0"]
+    # model_types = ["standard", "lite", "resnet18", "efficientnet_b0"]
+    model_types = ["standard", "lite", "efficientnet_b1"]
+
+    # Количество эпох
+    epochs = 15
 
     # Разные комбинации гиперпараметров
     hyperparameter_configs = [
         # batch_size, learning_rate, dropout
-        (64, 0.001, 0.7),
+        (64, 0.001, 0.4),
+        # (64, 0.001, 0.7),
         # (64, 0.001, 0.5),
-        (32, 0.01, 0.5),
+        # (32, 0.01, 0.5),
         # (32, 0.001, 0.5),
-        (32, 0.001, 0.3),
+        # (32, 0.001, 0.3),
         # (32, 0.0001, 0.5),
-        (16, 0.001, 0.5),
+        # (16, 0.001, 0.5),
         # (16, 0.0001, 0.3),
     ]
 
