@@ -160,10 +160,9 @@ class EmotionRecognitionApp:
                 self.model = EmotionRecognizer(
                     str(best_model_path), model_type=None, device=device
                 )
-                loaded_type = self.model.model_type
 
                 self.model_status_label.config(
-                    text=f"Модель загружена ({device}, {loaded_type})",
+                    text=f"Модель: {best_model_path.name}",
                     foreground="green",
                 )
                 print(f"Модель загружена из {best_model_path}")
@@ -187,10 +186,9 @@ class EmotionRecognitionApp:
                 self.model = EmotionRecognizer(
                     file_path, model_type=None, device=device
                 )
-                loaded_type = self.model.model_type
 
                 self.model_status_label.config(
-                    text=f"Модель загружена ({device}, {loaded_type})",
+                    text=f"Модель: {Path(file_path).name}",
                     foreground="green",
                 )
                 messagebox.showinfo("Успех", "Модель успешно загружена!")
