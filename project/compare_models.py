@@ -35,10 +35,12 @@ def train_single_model(
     Возвращает:
         test_accuracy: Точность на тестовой выборке
     """
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print(f"Обучение модели: {model_type}")
-    print(f"Эпохи: {epochs}, Батч: {batch_size}, LR: {learning_rate}, Dropout: {dropout}")
-    print(f"{'='*70}\n")
+    print(
+        f"Эпохи: {epochs}, Батч: {batch_size}, LR: {learning_rate}, Dropout: {dropout}"
+    )
+    print(f"{'=' * 70}\n")
 
     # Получаем загрузчики данных
     train_loader, test_loader = get_data_loaders_from_separate_dirs(
@@ -66,6 +68,7 @@ def train_single_model(
         use_tensorboard=False,
         log_callback=log_message,
         model_type=model_type,
+        compute_final_metrics=True,
     )
 
     # Получаем лучшую точность
@@ -78,7 +81,14 @@ def train_single_model(
         model.load_state_dict(checkpoint["model_state_dict"])
 
         criterion = nn.CrossEntropyLoss()
-        _, test_acc = validate(model, test_loader, criterion, device, log_message)
+        _, test_acc, _ = validate(
+            model,
+            test_loader,
+            criterion,
+            device,
+            log_message,
+            should_compute_metrics=True,
+        )
     else:
         test_acc = best_val_acc
 
@@ -133,7 +143,7 @@ def main():
     print(f"Используем устройство: {device}\n")
 
     # Количество эпох
-    epochs = 10
+    epochs = 2
 
     # Список моделей для обучения
     model_types = ["standard", "lite", "resnet18", "efficientnet_b0"]
@@ -141,22 +151,22 @@ def main():
     # Разные комбинации гиперпараметров
     hyperparameter_configs = [
         # batch_size, learning_rate, dropout
-        (16, 0.0001, 0.3),
-        (16, 0.001, 0.5),
-        (32, 0.0001, 0.5),
-        (32, 0.001, 0.3),
-        (32, 0.001, 0.5),
-        (32, 0.01, 0.5),
+        # (16, 0.0001, 0.3),
+        # (16, 0.001, 0.5),
+        # (32, 0.0001, 0.5),
+        # (32, 0.001, 0.3),
+        # (32, 0.001, 0.5),
+        # (32, 0.01, 0.5),
         (64, 0.001, 0.5),
-        (64, 0.001, 0.7),
+        # (64, 0.001, 0.7),
     ]
 
     # Результаты обучения
     results = []
 
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print("СРАВНИТЕЛЬНОЕ ОБУЧЕНИЕ МОДЕЛЕЙ")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
     print("Датасет: FER2013")
     print(f"Train: {train_dir}")
     print(f"Test: {test_dir}")
@@ -164,7 +174,7 @@ def main():
     print(f"Модели: {', '.join(model_types)}")
     print(f"Количество конфигураций: {len(hyperparameter_configs)}")
     print(f"Всего обучений: {len(model_types) * len(hyperparameter_configs)}")
-    print(f"{'='*70}\n")
+    print(f"{'=' * 70}\n")
 
     # Обучаем каждую модель с каждой конфигурацией
     for model_type in model_types:
@@ -194,16 +204,18 @@ def main():
 
             except (OSError, RuntimeError, torch.cuda.OutOfMemoryError) as e:
                 print(f"\nОШИБКА при обучении {model_type} с гиперпараметрами:")
-                print(f"  batch_size={batch_size}, lr={learning_rate}, dropout={dropout}")
+                print(
+                    f"  batch_size={batch_size}, lr={learning_rate}, dropout={dropout}"
+                )
                 print(f"  Ошибка: {e}\n")
                 import traceback
 
                 traceback.print_exc()
 
     # Вывод итоговых результатов
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print("ИТОГОВЫЕ РЕЗУЛЬТАТЫ")
-    print(f"{'='*70}\n")
+    print(f"{'=' * 70}\n")
 
     # Сортируем по точности
     results_sorted = sorted(results, key=lambda x: x["test_acc"], reverse=True)
@@ -215,14 +227,14 @@ def main():
             f"{r['model']:<15} {r['batch_size']:<6} {r['learning_rate']:<8} {r['dropout']:<8} {r['test_acc']:.2f}%"
         )
 
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print("Лучшая модель:")
     best = results_sorted[0]
     print(
         f"{best['model']} - batch_size={best['batch_size']}, lr={best['learning_rate']}, "
         f"dropout={best['dropout']}, accuracy={best['test_acc']:.2f}%"
     )
-    print(f"{'='*70}\n")
+    print(f"{'=' * 70}\n")
 
 
 if __name__ == "__main__":

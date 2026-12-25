@@ -69,7 +69,7 @@ def train_epoch(model, train_loader, criterion, optimizer, device, log_callback=
 
 
 def validate(
-    model, val_loader, criterion, device, log_callback=None, compute_metrics=False
+    model, val_loader, criterion, device, log_callback=None, should_compute_metrics=False
 ):
     """
     Валидация модели.
@@ -80,10 +80,10 @@ def validate(
         criterion: Функция потерь
         device: Устройство для валидации
         log_callback: Необязательная функция обратного вызова для логирования
-        compute_metrics: Вычислять ли дополнительные метрики (precision, recall, F1)
+        should_compute_metrics: Вычислять ли дополнительные метрики (precision, recall, F1)
 
     Возвращает:
-        Средняя потеря и точность (и словарь метрик, если compute_metrics=True)
+        Средняя потеря и точность (и словарь метрик, если should_compute_metrics=True)
     """
     model.eval()
     running_loss = 0.0
@@ -108,7 +108,7 @@ def validate(
             total += labels.size(0)
             correct += (predicted == labels).sum().item()
 
-            if compute_metrics:
+            if should_compute_metrics:
                 all_labels.extend(labels.cpu().numpy())
                 all_predictions.extend(predicted.cpu().numpy())
 
@@ -123,7 +123,7 @@ def validate(
     if log_callback:
         log_callback(f"Val Loss: {epoch_loss:.4f}, Val Acc: {epoch_acc:.2f}%")
 
-    if compute_metrics:
+    if should_compute_metrics:
         metrics = compute_metrics(all_labels, all_predictions, log_callback)
         return epoch_loss, epoch_acc, metrics
 
@@ -210,6 +210,7 @@ def train_model(
     use_tensorboard=True,
     log_callback=None,
     model_type="standard",
+    compute_final_metrics=True,
 ):
     """
     Обучение модели.
@@ -225,6 +226,7 @@ def train_model(
         use_tensorboard: Использовать ли TensorBoard для логирования
         log_callback: Необязательная функция обратного вызова для логирования
         model_type: Тип модели (для сохранения в чекпоинте)
+        compute_final_metrics: Вычислять ли метрики на лучшей модели в конце
 
     Возвращает:
         История обучения
@@ -348,28 +350,21 @@ def train_model(
         print(f"Лучшая точность валидации: {best_val_acc:.2f}%")
 
     # Вычисляем метрики на лучшей модели
-    if log_callback:
-        log_callback("\nВычисляем метрики на лучшей модели...")
-    else:
-        print("\nВычисляем метрики на лучшей модели...")
-
-    # Загружаем лучшую модель
-    best_model_path = os.path.join(save_dir, "best_model.pth")
-    if os.path.exists(best_model_path):
-        checkpoint = torch.load(best_model_path, map_location=device)
-        model.load_state_dict(checkpoint["model_state_dict"])
-
-        # Валидируем с вычислением метрик
-        _, _, _ = validate(
-            model, val_loader, criterion, device, log_callback, compute_metrics=True
-        )
-
+    if compute_final_metrics:
         if log_callback:
-            log_callback("\n" + "=" * 60)
-            log_callback("Важно: одной общей accuracy недостаточно:")
-            log_callback("при тестировании следует дополнительно анализировать")
-            log_callback("precision, recall и F1-score отдельно для каждого класса,")
-            log_callback("а также macro-F1 и сбалансированную точность.")
-            log_callback("=" * 60)
+            log_callback("\nВычисляем метрики на лучшей модели...")
+        else:
+            print("\nВычисляем метрики на лучшей модели...")
+
+        # Загружаем лучшую модель
+        best_model_path = os.path.join(save_dir, "best_model.pth")
+        if os.path.exists(best_model_path):
+            checkpoint = torch.load(best_model_path, map_location=device)
+            model.load_state_dict(checkpoint["model_state_dict"])
+
+            # Валидируем с вычислением метрик
+            _, _, _ = validate(
+                model, val_loader, criterion, device, log_callback, should_compute_metrics=True
+            )
 
     return history

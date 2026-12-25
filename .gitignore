@@ -42,11 +42,15 @@ ENV/
 .ipynb_checkpoints
 
 # Model files
-models/*.pth
 models/logs/
-project/*/*.pth
+models/*.pth
+models/*/*.pth
 models/*/*/*.pth
-models/test/best_model.pth
+
+project/models/logs/
+project/models/*.pth
+project/models/*/*.pth
+project/models/*/*/*.pth
 
 # Data
 data/
@@ -55,3 +59,4 @@ data/
 .DS_Store
 Thumbs.db
 .idea/*
+project/compare_models.py
