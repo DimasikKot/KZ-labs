@@ -555,7 +555,7 @@ class TrainingApp:
     ):
         """Запустить обучение в фоновом потоке с процентным разделением."""
         try:
-            self.log(f"Запускаем обучение...")
+            self.log("Запускаем обучение...")
             self.log(f"Датасет: {data_dir}")
             self.log(f"Размер тестовой выборки: {test_split * 100:.1f}%")
             self.log(f"Модель: {model_type}")
@@ -618,7 +618,7 @@ class TrainingApp:
 
 def main():
     root = tk.Tk()
-    app = TrainingApp(root)
+    TrainingApp(root)
     root.mainloop()
 
 

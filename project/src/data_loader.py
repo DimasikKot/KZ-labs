@@ -1,7 +1,6 @@
-import os
 from pathlib import Path
+from typing import ClassVar
 
-import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset, random_split
@@ -11,7 +10,7 @@ from torchvision import transforms
 class FER2013Dataset(Dataset):
     """Датасет для распознавания эмоций FER2013."""
 
-    EMOTIONS = {
+    EMOTIONS: ClassVar[dict[int, str]] = {
         0: "angry",
         1: "disgust",
         2: "fear",

@@ -167,7 +167,7 @@ class EmotionRecognitionApp:
                     foreground="green",
                 )
                 print(f"Модель загружена из {best_model_path}")
-            except Exception as e:
+            except (FileNotFoundError, RuntimeError, ValueError, TypeError) as e:
                 self.model_status_label.config(
                     text=f"Ошибка загрузки модели: {e}", foreground="red"
                 )
@@ -194,7 +194,7 @@ class EmotionRecognitionApp:
                     foreground="green",
                 )
                 messagebox.showinfo("Успех", "Модель успешно загружена!")
-            except Exception as e:
+            except (FileNotFoundError, RuntimeError, ValueError, TypeError) as e:
                 messagebox.showerror("Ошибка", f"Не удалось загрузить модель: {e}")
 
     def load_image(self):
@@ -223,7 +223,7 @@ class EmotionRecognitionApp:
                 # Очищаем предыдущие результаты
                 self.clear_results()
 
-            except Exception as e:
+            except (FileNotFoundError, ValueError, TypeError, OSError) as e:
                 messagebox.showerror("Ошибка", f"Не удалось загрузить изображение: {e}")
 
     def display_image(self, image):
@@ -284,7 +284,7 @@ class EmotionRecognitionApp:
             # Рисуем детекцию лиц на изображении
             self.draw_face_detection(results)
 
-        except Exception as e:
+        except (ValueError, RuntimeError, cv2.error, TypeError) as e:
             messagebox.showerror("Ошибка", f"Ошибка при распознавании: {e}")
 
     def display_results(self, result):
@@ -341,7 +341,7 @@ class EmotionRecognitionApp:
 
 def main():
     root = tk.Tk()
-    app = EmotionRecognitionApp(root)
+    EmotionRecognitionApp(root)
     root.mainloop()
 
 

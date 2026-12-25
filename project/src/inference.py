@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 import cv2
 import numpy as np
 import torch
@@ -10,7 +12,7 @@ from .preprocessing import detect_face, extract_face, preprocess_face
 class EmotionRecognizer:
     """Класс для распознавания эмоций при инференсе."""
 
-    EMOTIONS = {
+    EMOTIONS: ClassVar[dict[int, str]] = {
         0: "angry",
         1: "disgust",
         2: "fear",
@@ -20,7 +22,7 @@ class EmotionRecognizer:
         6: "neutral",
     }
 
-    EMOTIONS_RU = {
+    EMOTIONS_RU: ClassVar[dict[int, str]] = {
         0: "Злость",
         1: "Отвращение",
         2: "Страх",

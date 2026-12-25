@@ -1,6 +1,6 @@
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 from torchvision import models
 
 
@@ -13,7 +13,7 @@ class EmotionCNN(nn.Module):
             num_classes: Количество классов эмоций (7 для FER2013)
             dropout: Коэффициент dropout
         """
-        super(EmotionCNN, self).__init__()
+        super().__init__()
 
         # Сверточные слои
         self.conv1 = nn.Conv2d(1, 64, kernel_size=3, padding=1)
@@ -78,7 +78,7 @@ class EmotionCNNLite(nn.Module):
             num_classes: Количество классов эмоций (7 для FER2013)
             dropout: Коэффициент dropout
         """
-        super(EmotionCNNLite, self).__init__()
+        super().__init__()
 
         # Сверточные слои
         self.conv1 = nn.Conv2d(1, 32, kernel_size=3, padding=1)
@@ -143,7 +143,7 @@ class ResNetEmotion(nn.Module):
             resnet_type: Тип ResNet ('resnet18', 'resnet34', 'resnet50')
             dropout: Коэффициент dropout
         """
-        super(ResNetEmotion, self).__init__()
+        super().__init__()
 
         # Загружаем предобученный ResNet
         if resnet_type == "resnet18":
@@ -196,7 +196,7 @@ class EfficientNetEmotion(nn.Module):
             efficientnet_type: Тип EfficientNet ('efficientnet_b0', 'efficientnet_b1', 'efficientnet_b2')
             dropout: Коэффициент dropout
         """
-        super(EfficientNetEmotion, self).__init__()
+        super().__init__()
 
         # Загружаем предобученный EfficientNet
         if efficientnet_type == "efficientnet_b0":
