@@ -53,7 +53,8 @@ project/models/*/*.pth
 project/models/*/*/*.pth
 
 # Data
-data/
+project/data/
+project/Data/
 
 # OS
 .DS_Store

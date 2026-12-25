@@ -36,7 +36,7 @@ def model_exists(model_type, epochs, batch_size, learning_rate, dropout, save_di
     for filename in os.listdir(save_dir):
         if re.match(pattern, filename):
             # Извлекаем точность из имени файла
-            match = re.search(r"acc([\d.]+)\\.pth", filename)
+            match = re.search(r"acc([\d.]+)\.pth", filename)
             if match:
                 test_acc = float(match.group(1))
                 return True, test_acc, filename

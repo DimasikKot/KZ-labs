@@ -92,6 +92,9 @@ def get_data_loaders(data_dir, batch_size=32, num_workers=4):
     Возвращает:
         train_loader, test_loader
     """
+    # pin_memory только для CUDA
+    pin_memory = torch.cuda.is_available()
+
     # Определяем трансформации
     train_transform = transforms.Compose(
         [
@@ -121,7 +124,7 @@ def get_data_loaders(data_dir, batch_size=32, num_workers=4):
         batch_size=batch_size,
         shuffle=True,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     test_loader = DataLoader(
@@ -129,7 +132,7 @@ def get_data_loaders(data_dir, batch_size=32, num_workers=4):
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     return train_loader, test_loader
@@ -150,6 +153,9 @@ def get_data_loaders_from_separate_dirs(
     Возвращает:
         train_loader, test_loader
     """
+    # pin_memory только для CUDA
+    pin_memory = torch.cuda.is_available()
+
     # Определяем трансформации
     train_transform = transforms.Compose(
         [
@@ -179,7 +185,7 @@ def get_data_loaders_from_separate_dirs(
         batch_size=batch_size,
         shuffle=True,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     test_loader = DataLoader(
@@ -187,7 +193,7 @@ def get_data_loaders_from_separate_dirs(
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     return train_loader, test_loader
@@ -208,6 +214,9 @@ def get_data_loaders_single_dir_split(
     Возвращает:
         train_loader, test_loader
     """
+    # pin_memory только для CUDA
+    pin_memory = torch.cuda.is_available()
+
     # Определяем трансформации
     train_transform = transforms.Compose(
         [
@@ -256,7 +265,7 @@ def get_data_loaders_single_dir_split(
         batch_size=batch_size,
         shuffle=True,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     test_loader = DataLoader(
@@ -264,7 +273,7 @@ def get_data_loaders_single_dir_split(
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     return train_loader, test_loader
