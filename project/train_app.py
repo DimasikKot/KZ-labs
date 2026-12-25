@@ -10,37 +10,37 @@ from src.train import train_model
 
 
 class TrainingApp:
-    """Tkinter GUI application for training emotion recognition models."""
+    """Tkinter GUI приложение для обучения моделей распознавания эмоций."""
     
     def __init__(self, root):
         self.root = root
         self.root.title("Обучение модели распознавания эмоций")
         self.root.geometry("900x700")
         
-        # Training thread
+        # Поток обучения
         self.training_thread = None
         self.stop_training = False
         self.log_queue = queue.Queue()
         
-        # Setup UI
+        # Настраиваем UI
         self.setup_ui()
         
-        # Start log update
+        # Запускаем обновление лога
         self.update_log()
     
     def setup_ui(self):
-        """Setup the user interface."""
-        # Main frame
+        """Настроить пользовательский интерфейс."""
+        # Главный фрейм
         main_frame = ttk.Frame(self.root, padding="10")
         main_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
         
-        # Configure grid weights
+        # Настраиваем веса сетки
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
         main_frame.columnconfigure(0, weight=1)
         main_frame.rowconfigure(1, weight=1)
         
-        # Title
+        # Заголовок
         title_label = ttk.Label(
             main_frame,
             text="Настройки обучения модели",

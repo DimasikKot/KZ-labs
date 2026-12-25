@@ -44,6 +44,8 @@ ENV/
 # Model files
 models/*.pth
 models/logs/
+project/**/*.pth
+models/test/best_model.pth
 
 # Data
 data/
@@ -51,4 +53,3 @@ data/
 # OS
 .DS_Store
 Thumbs.db
-project/models/*.pth

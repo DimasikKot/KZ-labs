@@ -9,7 +9,7 @@ from torchvision import transforms
 
 
 class FER2013Dataset(Dataset):
-    """Dataset for FER2013 facial expression recognition."""
+    """Датасет для распознавания эмоций FER2013."""
     
     EMOTIONS = {
         0: 'angry',
@@ -23,10 +23,10 @@ class FER2013Dataset(Dataset):
     
     def __init__(self, root_dir, split='train', transform=None):
         """
-        Args:
-            root_dir: Path to the dataset directory
-            split: 'train', 'test', or None (if root_dir already contains emotion folders)
-            transform: Optional transform to be applied on images
+        Аргументы:
+            root_dir: Путь к директории датасета
+            split: 'train', 'test' или None (если root_dir уже содержит папки с эмоциями)
+            transform: Необязательная трансформация для применения к изображениям
         """
         self.root_dir = Path(root_dir)
         self.split = split
@@ -34,34 +34,34 @@ class FER2013Dataset(Dataset):
         self.samples = []
         self.labels = []
         
-        # Determine the directory to load from
+        # Определяем директорию для загрузки
         if split is None:
-            # Use root_dir directly (already contains emotion folders)
+            # Используем root_dir напрямую (уже содержит папки с эмоциями)
             data_dir = self.root_dir
             split_name = 'custom'
         else:
-            # Use root_dir/split
+            # Используем root_dir/split
             data_dir = self.root_dir / split
             split_name = split
         
         if not data_dir.exists():
-            raise ValueError(f"Data directory {data_dir} does not exist")
+            raise ValueError(f"Директория данных {data_dir} не существует")
         
-        # Iterate through emotion folders
+        # Перебираем папки с эмоциями
         for emotion_idx, emotion_name in self.EMOTIONS.items():
             emotion_dir = data_dir / emotion_name
             if not emotion_dir.exists():
-                print(f"Warning: {emotion_dir} does not exist, skipping")
+                print(f"Предупреждение: {emotion_dir} не существует, пропускаем")
                 continue
             
-            # Get all image files
+            # Получаем все файлы изображений
             image_files = list(emotion_dir.glob('*.jpg')) + list(emotion_dir.glob('*.png'))
             
             for img_path in image_files:
                 self.samples.append(str(img_path))
                 self.labels.append(emotion_idx)
         
-        print(f"Loaded {len(self.samples)} samples for {split_name} split")
+        print(f"Загружено {len(self.samples)} примеров для {split_name} выборки")
     
     def __len__(self):
         return len(self.samples)
@@ -70,8 +70,8 @@ class FER2013Dataset(Dataset):
         img_path = self.samples[idx]
         label = self.labels[idx]
         
-        # Load image
-        image = Image.open(img_path).convert('L')  # Convert to grayscale
+        # Загружаем изображение
+        image = Image.open(img_path).convert('L')  # Конвертируем в оттенки серого
         
         if self.transform:
             image = self.transform(image)
@@ -81,17 +81,17 @@ class FER2013Dataset(Dataset):
 
 def get_data_loaders(data_dir, batch_size=32, num_workers=4):
     """
-    Create train and test data loaders.
+    Создать загрузчики данных для обучения и тестирования.
     
-    Args:
-        data_dir: Path to the dataset directory
-        batch_size: Batch size for training
-        num_workers: Number of workers for data loading
+    Аргументы:
+        data_dir: Путь к директории датасета
+        batch_size: Размер батча для обучения
+        num_workers: Количество воркеров для загрузки данных
     
-    Returns:
+    Возвращает:
         train_loader, test_loader
     """
-    # Define transforms
+    # Определяем трансформации
     train_transform = transforms.Compose([
         transforms.Resize((48, 48)),
         transforms.RandomHorizontalFlip(),
@@ -106,11 +106,11 @@ def get_data_loaders(data_dir, batch_size=32, num_workers=4):
         transforms.Normalize(mean=[0.5], std=[0.5])
     ])
     
-    # Create datasets
+    # Создаем датасеты
     train_dataset = FER2013Dataset(data_dir, split='train', transform=train_transform)
     test_dataset = FER2013Dataset(data_dir, split='test', transform=test_transform)
     
-    # Create data loaders
+    # Создаем загрузчики данных
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
@@ -132,18 +132,18 @@ def get_data_loaders(data_dir, batch_size=32, num_workers=4):
 
 def get_data_loaders_from_separate_dirs(train_dir, test_dir, batch_size=32, num_workers=4):
     """
-    Create train and test data loaders from separate directories.
+    Создать загрузчики данных из отдельных директорий для обучения и тестирования.
     
-    Args:
-        train_dir: Path to the training dataset directory (should contain emotion folders)
-        test_dir: Path to the test dataset directory (should contain emotion folders)
-        batch_size: Batch size for training
-        num_workers: Number of workers for data loading
+    Аргументы:
+        train_dir: Путь к директории тренировочных данных (должна содержать папки с эмоциями)
+        test_dir: Путь к директории тестовых данных (должна содержать папки с эмоциями)
+        batch_size: Размер батча для обучения
+        num_workers: Количество воркеров для загрузки данных
     
-    Returns:
+    Возвращает:
         train_loader, test_loader
     """
-    # Define transforms
+    # Определяем трансформации
     train_transform = transforms.Compose([
         transforms.Resize((48, 48)),
         transforms.RandomHorizontalFlip(),
@@ -158,11 +158,11 @@ def get_data_loaders_from_separate_dirs(train_dir, test_dir, batch_size=32, num_
         transforms.Normalize(mean=[0.5], std=[0.5])
     ])
     
-    # Create datasets (split=None because directories already contain emotion folders)
+    # Создаем датасеты (split=None, так как директории уже содержат папки с эмоциями)
     train_dataset = FER2013Dataset(train_dir, split=None, transform=train_transform)
     test_dataset = FER2013Dataset(test_dir, split=None, transform=test_transform)
     
-    # Create data loaders
+    # Создаем загрузчики данных
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
@@ -184,18 +184,18 @@ def get_data_loaders_from_separate_dirs(train_dir, test_dir, batch_size=32, num_
 
 def get_data_loaders_single_dir_split(data_dir, test_split=0.2, batch_size=32, num_workers=4):
     """
-    Create train and test data loaders from a single directory with percentage split.
+    Создать загрузчики данных из одной директории с процентным разделением.
     
-    Args:
-        data_dir: Path to the dataset directory
-        test_split: Percentage of data to use for testing (0.0 to 1.0)
-        batch_size: Batch size for training
-        num_workers: Number of workers for data loading
+    Аргументы:
+        data_dir: Путь к директории датасета
+        test_split: Процент данных для тестирования (от 0.0 до 1.0)
+        batch_size: Размер батча для обучения
+        num_workers: Количество воркеров для загрузки данных
     
-    Returns:
+    Возвращает:
         train_loader, test_loader
     """
-    # Define transforms
+    # Определяем трансформации
     train_transform = transforms.Compose([
         transforms.Resize((48, 48)),
         transforms.RandomHorizontalFlip(),
@@ -210,30 +210,30 @@ def get_data_loaders_single_dir_split(data_dir, test_split=0.2, batch_size=32, n
         transforms.Normalize(mean=[0.5], std=[0.5])
     ])
     
-    # Create full dataset from train split
+    # Создаем полный датасет из train выборки
     full_dataset = FER2013Dataset(data_dir, split='train', transform=None)
     
-    # Calculate split sizes
+    # Вычисляем размеры разделения
     total_size = len(full_dataset)
     test_size = int(total_size * test_split)
     train_size = total_size - test_size
     
-    print(f"Total samples: {total_size}")
-    print(f"Train samples: {train_size} ({100 * (1 - test_split):.1f}%)")
-    print(f"Test samples: {test_size} ({100 * test_split:.1f}%)")
+    print(f"Всего примеров: {total_size}")
+    print(f"Примеров для обучения: {train_size} ({100 * (1 - test_split):.1f}%)")
+    print(f"Примеров для тестирования: {test_size} ({100 * test_split:.1f}%)")
     
-    # Split dataset
+    # Разделяем датасет
     train_dataset, test_dataset = random_split(
         full_dataset,
         [train_size, test_size],
         generator=torch.Generator().manual_seed(42)
     )
     
-    # Apply transforms
+    # Применяем трансформации
     train_dataset.dataset.transform = train_transform
     test_dataset.dataset.transform = test_transform
     
-    # Create data loaders
+    # Создаем загрузчики данных
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
