@@ -37,7 +37,7 @@ class EmotionRecognizer:
         Аргументы:
             model_path: Путь к чекпоинту обученной модели
             model_type: Тип модели для загрузки ('standard', 'lite', 'resnet18' и т.д.)
-                       Если None, будет попытка загрузить из чекпоинта
+            Если None, будет попытка загрузить из чекпоинта
             device: Устройство для инференса ('cpu' или 'cuda')
         """
         self.device = device

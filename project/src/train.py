@@ -68,7 +68,9 @@ def train_epoch(model, train_loader, criterion, optimizer, device, log_callback=
     return epoch_loss, epoch_acc
 
 
-def validate(model, val_loader, criterion, device, log_callback=None, compute_metrics=False):
+def validate(
+    model, val_loader, criterion, device, log_callback=None, compute_metrics=False
+):
     """
     Валидация модели.
 
@@ -122,15 +124,15 @@ def validate(model, val_loader, criterion, device, log_callback=None, compute_me
         log_callback(f"Val Loss: {epoch_loss:.4f}, Val Acc: {epoch_acc:.2f}%")
 
     if compute_metrics:
-        metrics = compute_comprehensive_metrics(all_labels, all_predictions, log_callback)
+        metrics = compute_metrics(all_labels, all_predictions, log_callback)
         return epoch_loss, epoch_acc, metrics
 
     return epoch_loss, epoch_acc
 
 
-def compute_comprehensive_metrics(labels, predictions, log_callback=None):
+def compute_metrics(labels, predictions, log_callback=None):
     """
-    Вычислить comprehensive метрики для каждого класса.
+    Вычислить метрики для каждого класса.
 
     Аргументы:
         labels: Истинные метки
@@ -142,7 +144,7 @@ def compute_comprehensive_metrics(labels, predictions, log_callback=None):
     """
     if log_callback:
         log_callback("\n" + "=" * 60)
-        log_callback("Comprehensive метрики для каждого класса:")
+        log_callback("Метрики для каждого класса:")
         log_callback("=" * 60)
 
     # Названия классов эмоций (стандартные для FER2013)
@@ -152,13 +154,13 @@ def compute_comprehensive_metrics(labels, predictions, log_callback=None):
     precision_per_class = precision_score(
         labels, predictions, average=None, zero_division=0
     )
-    recall_per_class = recall_score(
-        labels, predictions, average=None, zero_division=0
-    )
+    recall_per_class = recall_score(labels, predictions, average=None, zero_division=0)
     f1_per_class = f1_score(labels, predictions, average=None, zero_division=0)
 
     # Macro метрики
-    macro_precision = precision_score(labels, predictions, average="macro", zero_division=0)
+    macro_precision = precision_score(
+        labels, predictions, average="macro", zero_division=0
+    )
     macro_recall = recall_score(labels, predictions, average="macro", zero_division=0)
     macro_f1 = f1_score(labels, predictions, average="macro", zero_division=0)
 
@@ -172,10 +174,18 @@ def compute_comprehensive_metrics(labels, predictions, log_callback=None):
             )
 
         log_callback("-" * 60)
-        log_callback(f"Macro Precision: {macro_precision:.4f}")
-        log_callback(f"Macro Recall: {macro_recall:.4f}")
-        log_callback(f"Macro F1: {macro_f1:.4f}")
-        log_callback(f"Сбалансированная точность: {balanced_acc:.4f}")
+        log_callback(
+            f"Macro Precision: {macro_precision:.4f} (средняя точность по всем классам)"
+        )
+        log_callback(
+            f"Macro Recall: {macro_recall:.4f} (средняя полнота по всем классам)"
+        )
+        log_callback(
+            f"Macro F1: {macro_f1:.4f} (среднее гармоническое precision и recall)"
+        )
+        log_callback(
+            f"Сбалансированная точность: {balanced_acc:.4f} (учитывает дисбаланс классов)"
+        )
         log_callback("=" * 60)
 
     return {
@@ -337,11 +347,11 @@ def train_model(
         print("\nОбучение завершено!")
         print(f"Лучшая точность валидации: {best_val_acc:.2f}%")
 
-    # Вычисляем comprehensive метрики на лучшей модели
+    # Вычисляем метрики на лучшей модели
     if log_callback:
-        log_callback("\nВычисляем comprehensive метрики на лучшей модели...")
+        log_callback("\nВычисляем метрики на лучшей модели...")
     else:
-        print("\nВычисляем comprehensive метрики на лучшей модели...")
+        print("\nВычисляем метрики на лучшей модели...")
 
     # Загружаем лучшую модель
     best_model_path = os.path.join(save_dir, "best_model.pth")
@@ -357,12 +367,8 @@ def train_model(
         if log_callback:
             log_callback("\n" + "=" * 60)
             log_callback("Важно: одной общей accuracy недостаточно:")
-            log_callback(
-                "при тестировании следует дополнительно анализировать"
-            )
-            log_callback(
-                "precision, recall и F1-score отдельно для каждого класса,"
-            )
+            log_callback("при тестировании следует дополнительно анализировать")
+            log_callback("precision, recall и F1-score отдельно для каждого класса,")
             log_callback("а также macro-F1 и сбалансированную точность.")
             log_callback("=" * 60)
 
