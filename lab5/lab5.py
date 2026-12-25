@@ -210,7 +210,7 @@ def canny_edges(gray, sigma, low_frac, high_frac):
 
     1) Гауссово размытие (подавление шума) с параметром sigma.
     2) Градиент Собеля -> модуль и направление.
-    3) Нежёсткий максимум (NMS): точка остаётся, только если её
+    3) Нежёсткий максимум (NMS - non-maximum suppression): точка остаётся, только если её
     модуль градиента больше соседей вдоль направления градиента
     (направление квантуется до 0/45/90/135 градусов).
     4) Гистерезис: пиксели с модулем >= high_frac*max - сильные края;
@@ -448,12 +448,12 @@ def kmeans_histogram(hist: Sequence[float | int], k: int, peaks=None):
             centers.append(float(p))
     if len(centers) < k:
         # добираем квантилями
-        cdf = np.cumsum(weights) / total
+        cdf = np.cumsum(weights) / total # это функция делает кумулятивную сумму весов, это сумма вероятностей
         for i in range(k):
             if len(centers) >= k:
                 break
             q = (i + 0.5) / k
-            centers.append(float(bins[np.searchsorted(cdf, q)]))
+            centers.append(float(bins[np.searchsorted(cdf, q)])) # эта функция находит индекс бина, где кумулятивная сумма весов больше q
     centers = np.array(sorted(set(centers)), dtype=np.float64)
     while len(centers) < k:  # на случай совпавших пиков
         centers = np.append(centers, centers[-1] + 1.0 if len(centers) else 0.0)
@@ -534,8 +534,8 @@ def adaptive_threshold(gray, win, method, t_const):
 
     for y in range(h):
         # срез (win строк x W столбцов) -> окна (w, win, win)
-        block = pad[y : y + win, :]
-        win_view = sliding_window_view(block, (win, win))[0]
+        row_block = pad[y : y + win, :]
+        win_view = sliding_window_view(row_block, (win, win))[0]
         if method == "mean":
             stat = win_view.mean(axis=(1, 2))
         elif method == "median":
