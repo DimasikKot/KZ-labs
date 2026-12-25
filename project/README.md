@@ -17,8 +17,9 @@ project/
 │   ├── train.py           # Обучение модели
 │   ├── utils.py           # Утилиты для сохранения/загрузки
 │   └── inference.py       # Инференс и обработка лиц
-├── app.py                 # Tkinter приложение
-├── main.py                # Основной скрипт для обучения
+├── app.py                 # Tkinter приложение для инференса
+├── train_app.py           # Tkinter приложение для обучения
+├── main.py                # Основной скрипт для обучения (CLI)
 ├── requirements.txt       # Зависимости
 └── README.md              # Документация
 ```
@@ -29,15 +30,22 @@ project/
 - [x] Set up project structure
 - [x] Загрузка датасета (data_loader.py)
 - [x] Предобработка данных (preprocessing.py)
-- [x] Создание модели (model.py)
+- [x] Создание модели (model.py) - CNN, ResNet, EfficientNet
 - [x] Обучение модели (train.py)
 - [x] Сохранение модели (utils.py)
 
-### 2) Создание приложения на tkinter
+### 2) Создание приложения на tkinter для инференса
 - [x] Загрузка изображения (app.py)
 - [x] Предобработка лица (inference.py)
 - [x] Распознавание эмоции с помощью модели (inference.py)
 - [x] Отображение результата и уверенности модели (app.py)
+
+### 3) Создание приложения на tkinter для обучения
+- [x] Указание папки с изображениями (train_app.py)
+- [x] Указание размеров тестовой выборки (train_app.py)
+- [x] Выбор гиперпараметров (train_app.py)
+- [x] Выбор модели (train_app.py)
+- [x] Запуск обучения (train_app.py)
 
 ## Installation
 ```bash
@@ -71,7 +79,7 @@ data/
 
 ## Usage
 
-### Training
+### Training (CLI)
 To train the model with default settings:
 ```bash
 python main.py
@@ -84,7 +92,7 @@ python main.py --data_dir data --batch_size 64 --num_epochs 100 --learning_rate 
 
 Available arguments:
 - `--data_dir`: Path to the dataset directory (default: 'data')
-- `--model_type`: Model type 'standard' or 'lite' (default: 'standard')
+- `--model_type`: Model type 'standard', 'lite', 'resnet18', 'resnet34', 'resnet50', 'efficientnet_b0', 'efficientnet_b1', 'efficientnet_b2' (default: 'standard')
 - `--batch_size`: Batch size for training (default: 32)
 - `--num_epochs`: Number of epochs to train (default: 50)
 - `--learning_rate`: Learning rate (default: 0.001)
@@ -93,8 +101,31 @@ Available arguments:
 - `--device`: Device to train on (default: cuda if available, else cpu)
 - `--no_tensorboard`: Disable TensorBoard logging
 
-### Application
-To run the GUI application:
+### Training (GUI)
+To run the GUI training application:
+```bash
+python train_app.py
+```
+
+The training application allows you to:
+1. **Указание папки с изображениями**: Выберите папку с датасетом FER2013
+2. **Указание размеров тестовой выборки**: Установите процент тестовой выборки
+3. **Выбор гиперпараметров**:
+   - Количество эпох
+   - Размер батча
+   - Learning rate
+   - Количество workers
+   - Dropout
+4. **Выбор модели**:
+   - CNN (standard, lite)
+   - ResNet (resnet18, resnet34, resnet50)
+   - EfficientNet (efficientnet_b0, efficientnet_b1, efficientnet_b2)
+5. **Запуск обучения**: Нажмите "Начать обучение" для запуска
+6. **Мониторинг**: Просмотр логов обучения в реальном времени
+7. **Остановка**: Возможность остановить обучение в любой момент
+
+### Inference Application
+To run the GUI application for emotion recognition:
 ```bash
 python app.py
 ```
@@ -108,19 +139,37 @@ The application will:
 
 ## Model Architecture
 
-The project includes two CNN models:
+The project includes multiple model architectures:
 
-### Standard Model (EmotionCNN)
+### Custom CNN Models
+
+#### Standard Model (EmotionCNN)
 - 6 convolutional layers with batch normalization
 - 3 max pooling layers
 - 3 fully connected layers with dropout
 - ~1.5M parameters
 
-### Lite Model (EmotionCNNLite)
+#### Lite Model (EmotionCNNLite)
 - 4 convolutional layers with batch normalization
 - 2 max pooling layers
 - 2 fully connected layers with dropout
 - ~0.5M parameters
+
+### Pretrained Models
+
+#### ResNet Models
+- **ResNet18**: ~11M parameters, pretrained on ImageNet
+- **ResNet34**: ~21M parameters, pretrained on ImageNet
+- **ResNet50**: ~25M parameters, pretrained on ImageNet
+- Modified first convolutional layer to accept grayscale input
+- Custom classifier head for 7 emotion classes
+
+#### EfficientNet Models
+- **EfficientNet-B0**: ~5M parameters, pretrained on ImageNet
+- **EfficientNet-B1**: ~8M parameters, pretrained on ImageNet
+- **EfficientNet-B2**: ~11M parameters, pretrained on ImageNet
+- Modified first convolutional layer to accept grayscale input
+- Custom classifier head for 7 emotion classes
 
 ## Emotion Classes
 

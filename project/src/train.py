@@ -8,7 +8,7 @@ from torch.utils.tensorboard import SummaryWriter
 from tqdm import tqdm
 
 
-def train_epoch(model, train_loader, criterion, optimizer, device):
+def train_epoch(model, train_loader, criterion, optimizer, device, log_callback=None):
     """
     Train for one epoch.
     
@@ -18,6 +18,7 @@ def train_epoch(model, train_loader, criterion, optimizer, device):
         criterion: Loss function
         optimizer: Optimizer
         device: Device to train on
+        log_callback: Optional callback function for logging
     
     Returns:
         Average loss and accuracy for the epoch
@@ -57,10 +58,13 @@ def train_epoch(model, train_loader, criterion, optimizer, device):
     epoch_loss = running_loss / len(train_loader)
     epoch_acc = 100 * correct / total
     
+    if log_callback:
+        log_callback(f"Train Loss: {epoch_loss:.4f}, Train Acc: {epoch_acc:.2f}%")
+    
     return epoch_loss, epoch_acc
 
 
-def validate(model, val_loader, criterion, device):
+def validate(model, val_loader, criterion, device, log_callback=None):
     """
     Validate the model.
     
@@ -69,6 +73,7 @@ def validate(model, val_loader, criterion, device):
         val_loader: Validation data loader
         criterion: Loss function
         device: Device to validate on
+        log_callback: Optional callback function for logging
     
     Returns:
         Average loss and accuracy
@@ -102,11 +107,14 @@ def validate(model, val_loader, criterion, device):
     epoch_loss = running_loss / len(val_loader)
     epoch_acc = 100 * correct / total
     
+    if log_callback:
+        log_callback(f"Val Loss: {epoch_loss:.4f}, Val Acc: {epoch_acc:.2f}%")
+    
     return epoch_loss, epoch_acc
 
 
 def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.001, 
-                device='cuda', save_dir='models', use_tensorboard=True):
+                device='cuda', save_dir='models', use_tensorboard=True, log_callback=None, model_type='standard'):
     """
     Train the model.
     
@@ -119,6 +127,8 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
         device: Device to train on
         save_dir: Directory to save checkpoints
         use_tensorboard: Whether to use TensorBoard logging
+        log_callback: Optional callback function for logging
+        model_type: Type of model (for saving in checkpoint)
     
     Returns:
         Training history
@@ -152,19 +162,28 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
     
     best_val_acc = 0.0
     
-    print(f"Training on {device}")
-    print(f"Number of epochs: {num_epochs}")
-    print(f"Learning rate: {learning_rate}")
-    print("-" * 50)
+    if log_callback:
+        log_callback(f"Training on {device}")
+        log_callback(f"Number of epochs: {num_epochs}")
+        log_callback(f"Learning rate: {learning_rate}")
+        log_callback("-" * 50)
+    else:
+        print(f"Training on {device}")
+        print(f"Number of epochs: {num_epochs}")
+        print(f"Learning rate: {learning_rate}")
+        print("-" * 50)
     
     for epoch in range(num_epochs):
-        print(f"\nEpoch {epoch + 1}/{num_epochs}")
+        if log_callback:
+            log_callback(f"\nEpoch {epoch + 1}/{num_epochs}")
+        else:
+            print(f"\nEpoch {epoch + 1}/{num_epochs}")
         
         # Train
-        train_loss, train_acc = train_epoch(model, train_loader, criterion, optimizer, device)
+        train_loss, train_acc = train_epoch(model, train_loader, criterion, optimizer, device, log_callback)
         
         # Validate
-        val_loss, val_acc = validate(model, val_loader, criterion, device)
+        val_loss, val_acc = validate(model, val_loader, criterion, device, log_callback)
         
         # Update learning rate
         scheduler.step(val_loss)
@@ -192,9 +211,13 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
                 'model_state_dict': model.state_dict(),
                 'optimizer_state_dict': optimizer.state_dict(),
                 'val_acc': val_acc,
-                'val_loss': val_loss
+                'val_loss': val_loss,
+                'model_type': model_type
             }, best_model_path)
-            print(f"Saved best model with validation accuracy: {val_acc:.2f}%")
+            if log_callback:
+                log_callback(f"Saved best model with validation accuracy: {val_acc:.2f}%")
+            else:
+                print(f"Saved best model with validation accuracy: {val_acc:.2f}%")
         
         # Save checkpoint every 10 epochs
         if (epoch + 1) % 10 == 0:
@@ -205,13 +228,18 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
                 'optimizer_state_dict': optimizer.state_dict(),
                 'val_acc': val_acc,
                 'val_loss': val_loss,
-                'history': history
+                'history': history,
+                'model_type': model_type
             }, checkpoint_path)
     
     if writer:
         writer.close()
     
-    print("\nTraining completed!")
-    print(f"Best validation accuracy: {best_val_acc:.2f}%")
+    if log_callback:
+        log_callback("\nTraining completed!")
+        log_callback(f"Best validation accuracy: {best_val_acc:.2f}%")
+    else:
+        print("\nTraining completed!")
+        print(f"Best validation accuracy: {best_val_acc:.2f}%")
     
     return history

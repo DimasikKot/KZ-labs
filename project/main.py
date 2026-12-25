@@ -61,7 +61,7 @@ def main():
     
     # Train model
     print("Starting training...")
-    history = train_model(
+    train_model(
         model=model,
         train_loader=train_loader,
         val_loader=test_loader,

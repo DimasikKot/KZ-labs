@@ -127,13 +127,29 @@ class EmotionRecognitionApp:
         )
         self.model_status_label.grid(row=2, column=0, columnspan=2, pady=(10, 0))
         
+        # Model type selection
+        model_selection_frame = ttk.Frame(main_frame)
+        model_selection_frame.grid(row=3, column=0, columnspan=2, pady=5)
+        
+        ttk.Label(model_selection_frame, text="Тип модели:").grid(row=0, column=0, padx=5)
+        self.model_type_var = tk.StringVar(value='standard')
+        model_type_combo = ttk.Combobox(
+            model_selection_frame,
+            textvariable=self.model_type_var,
+            values=['standard', 'lite', 'resnet18', 'resnet34', 'resnet50', 
+                   'efficientnet_b0', 'efficientnet_b1', 'efficientnet_b2'],
+            state='readonly',
+            width=15
+        )
+        model_type_combo.grid(row=0, column=1, padx=5)
+        
         # Load model button
         self.load_model_button = ttk.Button(
-            main_frame,
+            model_selection_frame,
             text="Загрузить модель (.pth)",
             command=self.load_model_dialog
         )
-        self.load_model_button.grid(row=3, column=0, columnspan=2, pady=5)
+        self.load_model_button.grid(row=0, column=2, padx=5)
     
     def load_model(self):
         """Try to load the best model automatically."""
@@ -143,15 +159,23 @@ class EmotionRecognitionApp:
         if best_model_path.exists():
             try:
                 device = 'cuda' if torch.cuda.is_available() else 'cpu'
-                self.model = EmotionRecognizer(str(best_model_path), device=device)
+                # Try to load with selected model type, fallback to None to auto-detect
+                model_type = self.model_type_var.get()
+                try:
+                    self.model = EmotionRecognizer(str(best_model_path), model_type=model_type, device=device)
+                    loaded_type = model_type
+                except Exception:  # noqa: BLE001
+                    self.model = EmotionRecognizer(str(best_model_path), model_type=None, device=device)
+                    loaded_type = self.model.model_type
+                
                 self.model_status_label.config(
-                    text=f"Модель загружена ({device})",
+                    text=f"Модель загружена ({device}, {loaded_type})",
                     foreground='green'
                 )
                 print(f"Model loaded from {best_model_path}")
             except Exception as e:
                 self.model_status_label.config(
-                    text=f"Ошибка загрузки модели: {str(e)}",
+                    text=f"Ошибка загрузки модели: {e}",
                     foreground='red'
                 )
                 print(f"Error loading model: {e}")
@@ -166,14 +190,22 @@ class EmotionRecognitionApp:
         if file_path:
             try:
                 device = 'cuda' if torch.cuda.is_available() else 'cpu'
-                self.model = EmotionRecognizer(file_path, device=device)
+                # Try to load with selected model type, fallback to None to auto-detect
+                model_type = self.model_type_var.get()
+                try:
+                    self.model = EmotionRecognizer(file_path, model_type=model_type, device=device)
+                    loaded_type = model_type
+                except Exception:  # noqa: BLE001
+                    self.model = EmotionRecognizer(file_path, model_type=None, device=device)
+                    loaded_type = self.model.model_type
+                
                 self.model_status_label.config(
-                    text=f"Модель загружена ({device})",
+                    text=f"Модель загружена ({device}, {loaded_type})",
                     foreground='green'
                 )
                 messagebox.showinfo("Успех", "Модель успешно загружена!")
             except Exception as e:
-                messagebox.showerror("Ошибка", f"Не удалось загрузить модель: {str(e)}")
+                messagebox.showerror("Ошибка", f"Не удалось загрузить модель: {e}")
     
     def load_image(self):
         """Load an image file."""

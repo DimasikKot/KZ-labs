@@ -3,7 +3,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-from .model import EmotionCNN
+from .model import get_model
 from .preprocessing import detect_face, extract_face, preprocess_face
 
 
@@ -30,19 +30,27 @@ class EmotionRecognizer:
         6: 'Спокойствие'
     }
     
-    def __init__(self, model_path, device='cpu'):
+    def __init__(self, model_path, model_type=None, device='cpu'):
         """
         Args:
             model_path: Path to the trained model checkpoint
+            model_type: Type of model to load ('standard', 'lite', 'resnet18', etc.)
+                       If None, will try to load from checkpoint
             device: Device to run inference on ('cpu' or 'cuda')
         """
         self.device = device
+        self.model_type = model_type
         self.model = self._load_model(model_path)
         
     def _load_model(self, model_path):
         """Load the trained model."""
-        model = EmotionCNN(num_classes=7)
         checkpoint = torch.load(model_path, map_location=self.device)
+        
+        # Try to get model_type from checkpoint if not provided
+        if self.model_type is None:
+            self.model_type = checkpoint.get('model_type', 'standard')
+        
+        model = get_model(model_type=self.model_type, num_classes=7)
         model.load_state_dict(checkpoint['model_state_dict'])
         model = model.to(self.device)
         model.eval()

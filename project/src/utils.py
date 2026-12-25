@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 
 
-def save_model(model, optimizer, epoch, val_acc, val_loss, save_path, history=None):
+def save_model(model, optimizer, epoch, val_acc, val_loss, save_path, history=None, model_type='standard'):
     """
     Save model checkpoint.
     
@@ -16,6 +16,7 @@ def save_model(model, optimizer, epoch, val_acc, val_loss, save_path, history=No
         val_loss: Validation loss
         save_path: Path to save the model
         history: Optional training history
+        model_type: Type of model (for loading later)
     """
     # Create directory if it doesn't exist
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
@@ -25,7 +26,8 @@ def save_model(model, optimizer, epoch, val_acc, val_loss, save_path, history=No
         'model_state_dict': model.state_dict(),
         'optimizer_state_dict': optimizer.state_dict(),
         'val_acc': val_acc,
-        'val_loss': val_loss
+        'val_loss': val_loss,
+        'model_type': model_type
     }
     
     if history is not None:
@@ -62,12 +64,14 @@ def load_model(model, checkpoint_path, optimizer=None, device='cpu'):
     print(f"Model loaded from {checkpoint_path}")
     print(f"Epoch: {checkpoint.get('epoch', 'N/A')}")
     print(f"Validation accuracy: {checkpoint.get('val_acc', 'N/A'):.2f}%")
+    print(f"Model type: {checkpoint.get('model_type', 'unknown')}")
     
     info = {
         'epoch': checkpoint.get('epoch', 0),
         'val_acc': checkpoint.get('val_acc', 0),
         'val_loss': checkpoint.get('val_loss', 0),
-        'history': checkpoint.get('history', None)
+        'history': checkpoint.get('history', None),
+        'model_type': checkpoint.get('model_type', 'standard')
     }
     
     return model, optimizer, info
