@@ -11,7 +11,7 @@ from tqdm import tqdm
 def train_epoch(model, train_loader, criterion, optimizer, device, log_callback=None):
     """
     Обучение в течение одной эпохи.
-    
+
     Аргументы:
         model: Модель для обучения
         train_loader: Загрузчик тренировочных данных
@@ -19,7 +19,7 @@ def train_epoch(model, train_loader, criterion, optimizer, device, log_callback=
         optimizer: Оптимизатор
         device: Устройство для обучения
         log_callback: Необязательная функция обратного вызова для логирования
-    
+
     Возвращает:
         Средняя потеря и точность за эпоху
     """
@@ -27,54 +27,53 @@ def train_epoch(model, train_loader, criterion, optimizer, device, log_callback=
     running_loss = 0.0
     correct = 0
     total = 0
-    
-    pbar = tqdm(train_loader, desc='Обучение')
+
+    pbar = tqdm(train_loader, desc="Обучение")
     for images, labels in pbar:
         images, labels = images.to(device), labels.to(device)
-        
+
         # Обнуляем градиенты
         optimizer.zero_grad()
-        
+
         # Прямой проход
         outputs = model(images)
         loss = criterion(outputs, labels)
-        
+
         # Обратный проход
         loss.backward()
         optimizer.step()
-        
+
         # Статистика
         running_loss += loss.item()
         _, predicted = torch.max(outputs.data, 1)
         total += labels.size(0)
         correct += (predicted == labels).sum().item()
-        
+
         # Update progress bar
-        pbar.set_postfix({
-            'loss': f'{loss.item():.4f}',
-            'acc': f'{100 * correct / total:.2f}%'
-        })
-    
+        pbar.set_postfix(
+            {"loss": f"{loss.item():.4f}", "acc": f"{100 * correct / total:.2f}%"}
+        )
+
     epoch_loss = running_loss / len(train_loader)
     epoch_acc = 100 * correct / total
-    
+
     if log_callback:
         log_callback(f"Train Loss: {epoch_loss:.4f}, Train Acc: {epoch_acc:.2f}%")
-    
+
     return epoch_loss, epoch_acc
 
 
 def validate(model, val_loader, criterion, device, log_callback=None):
     """
     Валидация модели.
-    
+
     Аргументы:
         model: Модель для валидации
         val_loader: Загрузчик валидационных данных
         criterion: Функция потерь
         device: Устройство для валидации
         log_callback: Необязательная функция обратного вызова для логирования
-    
+
     Возвращает:
         Средняя потеря и точность
     """
@@ -82,42 +81,51 @@ def validate(model, val_loader, criterion, device, log_callback=None):
     running_loss = 0.0
     correct = 0
     total = 0
-    
+
     with torch.no_grad():
-        pbar = tqdm(val_loader, desc='Валидация')
+        pbar = tqdm(val_loader, desc="Валидация")
         for images, labels in pbar:
             images, labels = images.to(device), labels.to(device)
-            
+
             # Прямой проход
             outputs = model(images)
             loss = criterion(outputs, labels)
-            
+
             # Статистика
             running_loss += loss.item()
             _, predicted = torch.max(outputs.data, 1)
             total += labels.size(0)
             correct += (predicted == labels).sum().item()
-            
+
             # Update progress bar
-            pbar.set_postfix({
-                'loss': f'{loss.item():.4f}',
-                'acc': f'{100 * correct / total:.2f}%'
-            })
-    
+            pbar.set_postfix(
+                {"loss": f"{loss.item():.4f}", "acc": f"{100 * correct / total:.2f}%"}
+            )
+
     epoch_loss = running_loss / len(val_loader)
     epoch_acc = 100 * correct / total
-    
+
     if log_callback:
         log_callback(f"Val Loss: {epoch_loss:.4f}, Val Acc: {epoch_acc:.2f}%")
-    
+
     return epoch_loss, epoch_acc
 
 
-def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.001, 
-                device='cuda', save_dir='models', use_tensorboard=True, log_callback=None, model_type='standard'):
+def train_model(
+    model,
+    train_loader,
+    val_loader,
+    num_epochs=50,
+    learning_rate=0.001,
+    device="cuda",
+    save_dir="models",
+    use_tensorboard=True,
+    log_callback=None,
+    model_type="standard",
+):
     """
     Обучение модели.
-    
+
     Аргументы:
         model: Модель для обучения
         train_loader: Загрузчик тренировочных данных
@@ -129,39 +137,34 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
         use_tensorboard: Использовать ли TensorBoard для логирования
         log_callback: Необязательная функция обратного вызова для логирования
         model_type: Тип модели (для сохранения в чекпоинте)
-    
+
     Возвращает:
         История обучения
     """
     # Создаем директорию для сохранения
     os.makedirs(save_dir, exist_ok=True)
-    
+
     # Переносим модель на устройство
     model = model.to(device)
-    
+
     # Функция потерь и оптимизатор
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=learning_rate)
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(
-        optimizer, mode='min', factor=0.5, patience=5
+        optimizer, mode="min", factor=0.5, patience=5
     )
-    
+
     # Писатель TensorBoard
     writer = None
     if use_tensorboard:
-        log_dir = os.path.join(save_dir, 'logs', f'run_{int(time.time())}')
+        log_dir = os.path.join(save_dir, "logs", f"run_{int(time.time())}")
         writer = SummaryWriter(log_dir)
-    
+
     # История обучения
-    history = {
-        'train_loss': [],
-        'train_acc': [],
-        'val_loss': [],
-        'val_acc': []
-    }
-    
+    history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": []}
+
     best_val_acc = 0.0
-    
+
     if log_callback:
         log_callback(f"Обучение на {device}")
         log_callback(f"Количество эпох: {num_epochs}")
@@ -172,76 +175,88 @@ def train_model(model, train_loader, val_loader, num_epochs=50, learning_rate=0.
         print(f"Количество эпох: {num_epochs}")
         print(f"Скорость обучения: {learning_rate}")
         print("-" * 50)
-    
+
     for epoch in range(num_epochs):
         if log_callback:
             log_callback(f"\nЭпоха {epoch + 1}/{num_epochs}")
         else:
             print(f"\nЭпоха {epoch + 1}/{num_epochs}")
-        
+
         # Обучаем
-        train_loss, train_acc = train_epoch(model, train_loader, criterion, optimizer, device, log_callback)
-        
+        train_loss, train_acc = train_epoch(
+            model, train_loader, criterion, optimizer, device, log_callback
+        )
+
         # Валидируем
         val_loss, val_acc = validate(model, val_loader, criterion, device, log_callback)
-        
+
         # Обновляем скорость обучения
         scheduler.step(val_loss)
-        
+
         # Сохраняем историю
-        history['train_loss'].append(train_loss)
-        history['train_acc'].append(train_acc)
-        history['val_loss'].append(val_loss)
-        history['val_acc'].append(val_acc)
-        
+        history["train_loss"].append(train_loss)
+        history["train_acc"].append(train_acc)
+        history["val_loss"].append(val_loss)
+        history["val_acc"].append(val_acc)
+
         # Логируем в TensorBoard
         if writer:
-            writer.add_scalar('Loss/train', train_loss, epoch)
-            writer.add_scalar('Loss/val', val_loss, epoch)
-            writer.add_scalar('Accuracy/train', train_acc, epoch)
-            writer.add_scalar('Accuracy/val', val_acc, epoch)
-            writer.add_scalar('Learning_rate', optimizer.param_groups[0]['lr'], epoch)
-        
+            writer.add_scalar("Loss/train", train_loss, epoch)
+            writer.add_scalar("Loss/val", val_loss, epoch)
+            writer.add_scalar("Accuracy/train", train_acc, epoch)
+            writer.add_scalar("Accuracy/val", val_acc, epoch)
+            writer.add_scalar("Learning_rate", optimizer.param_groups[0]["lr"], epoch)
+
         # Сохраняем лучшую модель
         if val_acc > best_val_acc:
             best_val_acc = val_acc
-            best_model_path = os.path.join(save_dir, 'best_model.pth')
-            torch.save({
-                'epoch': epoch,
-                'model_state_dict': model.state_dict(),
-                'optimizer_state_dict': optimizer.state_dict(),
-                'val_acc': val_acc,
-                'val_loss': val_loss,
-                'model_type': model_type,
-                'model_class': model.__class__.__name__
-            }, best_model_path)
+            best_model_path = os.path.join(save_dir, "best_model.pth")
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "model_state_dict": model.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "val_acc": val_acc,
+                    "val_loss": val_loss,
+                    "model_type": model_type,
+                    "model_class": model.__class__.__name__,
+                },
+                best_model_path,
+            )
             if log_callback:
-                log_callback(f"Сохранена лучшая модель с точностью валидации: {val_acc:.2f}%")
+                log_callback(
+                    f"Сохранена лучшая модель с точностью валидации: {val_acc:.2f}%"
+                )
             else:
                 print(f"Сохранена лучшая модель с точностью валидации: {val_acc:.2f}%")
-        
+
         # Сохраняем чекпоинт каждые 10 эпох
         if (epoch + 1) % 10 == 0:
-            checkpoint_path = os.path.join(save_dir, f'checkpoint_epoch_{epoch + 1}.pth')
-            torch.save({
-                'epoch': epoch,
-                'model_state_dict': model.state_dict(),
-                'optimizer_state_dict': optimizer.state_dict(),
-                'val_acc': val_acc,
-                'val_loss': val_loss,
-                'history': history,
-                'model_type': model_type,
-                'model_class': model.__class__.__name__
-            }, checkpoint_path)
-    
+            checkpoint_path = os.path.join(
+                save_dir, f"checkpoint_epoch_{epoch + 1}.pth"
+            )
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "model_state_dict": model.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "val_acc": val_acc,
+                    "val_loss": val_loss,
+                    "history": history,
+                    "model_type": model_type,
+                    "model_class": model.__class__.__name__,
+                },
+                checkpoint_path,
+            )
+
     if writer:
         writer.close()
-    
+
     if log_callback:
         log_callback("\nОбучение завершено!")
         log_callback(f"Лучшая точность валидации: {best_val_acc:.2f}%")
     else:
         print("\nОбучение завершено!")
         print(f"Лучшая точность валидации: {best_val_acc:.2f}%")
-    
+
     return history
