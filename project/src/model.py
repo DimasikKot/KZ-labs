@@ -59,7 +59,7 @@ class EmotionCNN(nn.Module):
         x = self.pool(x)
 
         # Разворачиваем
-        x = x.view(x.size(0), -1)
+        x = x.flatten(start_dim=1)
 
         # Полносвязные слои
         x = self.dropout(F.relu(self.fc1(x)))
@@ -123,7 +123,7 @@ class EmotionCNNLite(nn.Module):
         x = self.pool(x)  # 12 -> 6
 
         # Разворачиваем
-        x = x.view(x.size(0), -1)
+        x = x.flatten(start_dim=1)
 
         # Полносвязные слои
         x = self.dropout(F.relu(self.fc1(x)))

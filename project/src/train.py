@@ -2,6 +2,12 @@ import os
 import time
 
 import torch
+from sklearn.metrics import (
+    balanced_accuracy_score,
+    f1_score,
+    precision_score,
+    recall_score,
+)
 from torch import nn, optim
 from torch.utils.tensorboard import SummaryWriter
 from tqdm import tqdm
@@ -62,7 +68,7 @@ def train_epoch(model, train_loader, criterion, optimizer, device, log_callback=
     return epoch_loss, epoch_acc
 
 
-def validate(model, val_loader, criterion, device, log_callback=None):
+def validate(model, val_loader, criterion, device, log_callback=None, compute_metrics=False):
     """
     Валидация модели.
 
@@ -72,14 +78,18 @@ def validate(model, val_loader, criterion, device, log_callback=None):
         criterion: Функция потерь
         device: Устройство для валидации
         log_callback: Необязательная функция обратного вызова для логирования
+        compute_metrics: Вычислять ли дополнительные метрики (precision, recall, F1)
 
     Возвращает:
-        Средняя потеря и точность
+        Средняя потеря и точность (и словарь метрик, если compute_metrics=True)
     """
     model.eval()
     running_loss = 0.0
     correct = 0
     total = 0
+
+    all_labels = []
+    all_predictions = []
 
     with torch.no_grad():
         pbar = tqdm(val_loader, desc="Валидация")
@@ -96,6 +106,10 @@ def validate(model, val_loader, criterion, device, log_callback=None):
             total += labels.size(0)
             correct += (predicted == labels).sum().item()
 
+            if compute_metrics:
+                all_labels.extend(labels.cpu().numpy())
+                all_predictions.extend(predicted.cpu().numpy())
+
             # Update progress bar
             pbar.set_postfix(
                 {"loss": f"{loss.item():.4f}", "acc": f"{100 * correct / total:.2f}%"}
@@ -107,7 +121,72 @@ def validate(model, val_loader, criterion, device, log_callback=None):
     if log_callback:
         log_callback(f"Val Loss: {epoch_loss:.4f}, Val Acc: {epoch_acc:.2f}%")
 
+    if compute_metrics:
+        metrics = compute_comprehensive_metrics(all_labels, all_predictions, log_callback)
+        return epoch_loss, epoch_acc, metrics
+
     return epoch_loss, epoch_acc
+
+
+def compute_comprehensive_metrics(labels, predictions, log_callback=None):
+    """
+    Вычислить comprehensive метрики для каждого класса.
+
+    Аргументы:
+        labels: Истинные метки
+        predictions: Предсказанные метки
+        log_callback: Необязательная функция обратного вызова для логирования
+
+    Возвращает:
+        Словарь с метриками
+    """
+    if log_callback:
+        log_callback("\n" + "=" * 60)
+        log_callback("Comprehensive метрики для каждого класса:")
+        log_callback("=" * 60)
+
+    # Названия классов эмоций (стандартные для FER2013)
+    emotion_names = ["angry", "disgust", "fear", "happy", "sad", "surprise", "neutral"]
+
+    # Вычисляем метрики для каждого класса
+    precision_per_class = precision_score(
+        labels, predictions, average=None, zero_division=0
+    )
+    recall_per_class = recall_score(
+        labels, predictions, average=None, zero_division=0
+    )
+    f1_per_class = f1_score(labels, predictions, average=None, zero_division=0)
+
+    # Macro метрики
+    macro_precision = precision_score(labels, predictions, average="macro", zero_division=0)
+    macro_recall = recall_score(labels, predictions, average="macro", zero_division=0)
+    macro_f1 = f1_score(labels, predictions, average="macro", zero_division=0)
+
+    # Сбалансированная точность
+    balanced_acc = balanced_accuracy_score(labels, predictions)
+
+    if log_callback:
+        for i, emotion in enumerate(emotion_names):
+            log_callback(
+                f"{emotion:10s} | Precision: {precision_per_class[i]:.4f} | Recall: {recall_per_class[i]:.4f} | F1: {f1_per_class[i]:.4f}"
+            )
+
+        log_callback("-" * 60)
+        log_callback(f"Macro Precision: {macro_precision:.4f}")
+        log_callback(f"Macro Recall: {macro_recall:.4f}")
+        log_callback(f"Macro F1: {macro_f1:.4f}")
+        log_callback(f"Сбалансированная точность: {balanced_acc:.4f}")
+        log_callback("=" * 60)
+
+    return {
+        "precision_per_class": precision_per_class,
+        "recall_per_class": recall_per_class,
+        "f1_per_class": f1_per_class,
+        "macro_precision": macro_precision,
+        "macro_recall": macro_recall,
+        "macro_f1": macro_f1,
+        "balanced_accuracy": balanced_acc,
+    }
 
 
 def train_model(
@@ -224,7 +303,7 @@ def train_model(
             )
             if log_callback:
                 log_callback(
-                    f"Сохранена лучшая модель с точностью валидации: {val_acc:.2f}%"
+                    f"Сохранена лучшая модели с точностью валидации: {val_acc:.2f}%"
                 )
             else:
                 print(f"Сохранена лучшая модель с точностью валидации: {val_acc:.2f}%")
@@ -257,5 +336,34 @@ def train_model(
     else:
         print("\nОбучение завершено!")
         print(f"Лучшая точность валидации: {best_val_acc:.2f}%")
+
+    # Вычисляем comprehensive метрики на лучшей модели
+    if log_callback:
+        log_callback("\nВычисляем comprehensive метрики на лучшей модели...")
+    else:
+        print("\nВычисляем comprehensive метрики на лучшей модели...")
+
+    # Загружаем лучшую модель
+    best_model_path = os.path.join(save_dir, "best_model.pth")
+    if os.path.exists(best_model_path):
+        checkpoint = torch.load(best_model_path, map_location=device)
+        model.load_state_dict(checkpoint["model_state_dict"])
+
+        # Валидируем с вычислением метрик
+        _, _, _ = validate(
+            model, val_loader, criterion, device, log_callback, compute_metrics=True
+        )
+
+        if log_callback:
+            log_callback("\n" + "=" * 60)
+            log_callback("Важно: одной общей accuracy недостаточно:")
+            log_callback(
+                "при тестировании следует дополнительно анализировать"
+            )
+            log_callback(
+                "precision, recall и F1-score отдельно для каждого класса,"
+            )
+            log_callback("а также macro-F1 и сбалансированную точность.")
+            log_callback("=" * 60)
 
     return history

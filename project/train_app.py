@@ -59,7 +59,7 @@ class TrainingApp:
         )
 
         # Режим разделения данных
-        self.data_mode_var = tk.StringVar(value="percentage")
+        self.data_mode_var = tk.StringVar(value="separate")
         ttk.Label(data_frame, text="Режим разделения данных:").grid(
             row=0, column=0, sticky=tk.W, pady=5
         )
@@ -92,7 +92,7 @@ class TrainingApp:
         ttk.Label(self.separate_dirs_frame, text="Папка train:").grid(
             row=0, column=0, sticky=tk.W, pady=5
         )
-        self.train_dir_var = tk.StringVar(value="data/train")
+        self.train_dir_var = tk.StringVar(value="project/data/train")
         train_dir_entry = ttk.Entry(
             self.separate_dirs_frame, textvariable=self.train_dir_var, width=40
         )
@@ -104,7 +104,7 @@ class TrainingApp:
         ttk.Label(self.separate_dirs_frame, text="Папка test:").grid(
             row=1, column=0, sticky=tk.W, pady=5
         )
-        self.test_dir_var = tk.StringVar(value="data/test")
+        self.test_dir_var = tk.StringVar(value="project/data/test")
         test_dir_entry = ttk.Entry(
             self.separate_dirs_frame, textvariable=self.test_dir_var, width=40
         )
@@ -120,7 +120,7 @@ class TrainingApp:
         ttk.Label(self.percentage_frame, text="Папка с датасетом:").grid(
             row=0, column=0, sticky=tk.W, pady=5
         )
-        self.data_dir_var = tk.StringVar(value="data")
+        self.data_dir_var = tk.StringVar(value="project/data")
         data_dir_entry = ttk.Entry(
             self.percentage_frame, textvariable=self.data_dir_var, width=40
         )

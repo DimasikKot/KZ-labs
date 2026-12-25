@@ -62,7 +62,7 @@ class FER2013Dataset(Dataset):
                 self.samples.append(str(img_path))
                 self.labels.append(emotion_idx)
 
-        print(f"Загружено {len(self.samples)} примеров для {split_name} выборки")
+        print(f"Loaded {len(self.samples)} samples for {split_name} split")
 
     def __len__(self):
         return len(self.samples)
