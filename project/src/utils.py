@@ -6,19 +6,19 @@ import torch
 
 def save_model(model, optimizer, epoch, val_acc, val_loss, save_path, history=None, model_type='standard'):
     """
-    Save model checkpoint.
-    
+    Сохранить чекпоинт модели.
+
     Args:
-        model: The model to save
-        optimizer: The optimizer state
-        epoch: Current epoch
-        val_acc: Validation accuracy
-        val_loss: Validation loss
-        save_path: Path to save the model
-        history: Optional training history
-        model_type: Type of model (for loading later)
+        model: Модель для сохранения
+        optimizer: Состояние оптимизатора
+        epoch: Текущая эпоха
+        val_acc: Точность на валидации
+        val_loss: Потери на валидации
+        save_path: Путь для сохранения модели
+        history: Опциональная история обучения
+        model_type: Тип модели (для последующей загрузки)
     """
-    # Create directory if it doesn't exist
+    # Создать директорию, если она не существует
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     
     checkpoint = {
@@ -34,24 +34,24 @@ def save_model(model, optimizer, epoch, val_acc, val_loss, save_path, history=No
         checkpoint['history'] = history
     
     torch.save(checkpoint, save_path)
-    print(f"Model saved to {save_path}")
+    print(f"Модель сохранена в {save_path}")
 
 
 def load_model(model, checkpoint_path, optimizer=None, device='cpu'):
     """
-    Load model from checkpoint.
-    
+    Загрузить модель из чекпоинта.
+
     Args:
-        model: The model to load weights into
-        checkpoint_path: Path to the checkpoint file
-        optimizer: Optional optimizer to load state into
-        device: Device to load the model on
-    
+        model: Модель для загрузки весов
+        checkpoint_path: Путь к файлу чекпоинта
+        optimizer: Опциональный оптимизатор для загрузки состояния
+        device: Устройство для загрузки модели
+
     Returns:
-        model, optimizer (if provided), and checkpoint info
+        model, optimizer (если предоставлен) и информация о чекпоинте
     """
     if not os.path.exists(checkpoint_path):
-        raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+        raise FileNotFoundError(f"Чекпоинт не найден: {checkpoint_path}")
     
     checkpoint = torch.load(checkpoint_path, map_location=device)
     
@@ -60,11 +60,11 @@ def load_model(model, checkpoint_path, optimizer=None, device='cpu'):
     
     if optimizer is not None and 'optimizer_state_dict' in checkpoint:
         optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-    
-    print(f"Model loaded from {checkpoint_path}")
-    print(f"Epoch: {checkpoint.get('epoch', 'N/A')}")
-    print(f"Validation accuracy: {checkpoint.get('val_acc', 'N/A'):.2f}%")
-    print(f"Model type: {checkpoint.get('model_type', 'unknown')}")
+
+    print(f"Модель загружена из {checkpoint_path}")
+    print(f"Эпоха: {checkpoint.get('epoch', 'N/A')}")
+    print(f"Точность на валидации: {checkpoint.get('val_acc', 'N/A'):.2f}%")
+    print(f"Тип модели: {checkpoint.get('model_type', 'unknown')}")
     
     info = {
         'epoch': checkpoint.get('epoch', 0),
@@ -79,27 +79,27 @@ def load_model(model, checkpoint_path, optimizer=None, device='cpu'):
 
 def load_model_for_inference(checkpoint_path, model_class, model_kwargs=None, device='cpu'):
     """
-    Load model for inference only.
-    
+    Загрузить модель для инференса.
+
     Args:
-        checkpoint_path: Path to the checkpoint file
-        model_class: The model class to instantiate
-        model_kwargs: Optional kwargs for model initialization
-        device: Device to load the model on
-    
+        checkpoint_path: Путь к файлу чекпоинта
+        model_class: Класс модели для инстанцирования
+        model_kwargs: Опциональные параметры для инициализации модели
+        device: Устройство для загрузки модели
+
     Returns:
-        Loaded model in evaluation mode
+        Загруженная модель в режиме оценки
     """
     if model_kwargs is None:
         model_kwargs = {}
-    
-    # Create model instance
+
+    # Создать экземпляр модели
     model = model_class(**model_kwargs)
-    
-    # Load weights
+
+    # Загрузить веса
     model, _, _ = load_model(model, checkpoint_path, device=device)
-    
-    # Set to evaluation mode
+
+    # Установить режим оценки
     model.eval()
     
     return model
@@ -107,26 +107,26 @@ def load_model_for_inference(checkpoint_path, model_class, model_kwargs=None, de
 
 def get_latest_checkpoint(checkpoint_dir):
     """
-    Get the path to the latest checkpoint in a directory.
-    
+    Получить путь к последнему чекпоинту в директории.
+
     Args:
-        checkpoint_dir: Directory containing checkpoints
-    
+        checkpoint_dir: Директория с чекпоинтами
+
     Returns:
-        Path to the latest checkpoint or None if no checkpoints found
+        Путь к последнему чекпоинту или None, если чекпоинты не найдены
     """
     checkpoint_dir = Path(checkpoint_dir)
     
     if not checkpoint_dir.exists():
         return None
-    
-    # Get all .pth files
+
+    # Получить все .pth файлы
     checkpoints = list(checkpoint_dir.glob('*.pth'))
-    
+
     if not checkpoints:
         return None
-    
-    # Sort by modification time
+
+    # Сортировать по времени изменения
     checkpoints.sort(key=lambda x: x.stat().st_mtime, reverse=True)
     
     return str(checkpoints[0])

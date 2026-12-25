@@ -8,59 +8,59 @@ from src.train import train_model
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Train emotion recognition model')
+    parser = argparse.ArgumentParser(description='Обучение модели распознавания эмоций')
     parser.add_argument('--data_dir', type=str, default='data',
-                        help='Path to the dataset directory')
+                        help='Путь к директории с датасетом')
     parser.add_argument('--model_type', type=str, default='standard',
                         choices=['standard', 'lite'],
-                        help='Type of model to use')
+                        help='Тип модели для использования')
     parser.add_argument('--batch_size', type=int, default=32,
-                        help='Batch size for training')
+                        help='Размер батча для обучения')
     parser.add_argument('--num_epochs', type=int, default=50,
-                        help='Number of epochs to train')
+                        help='Количество эпох для обучения')
     parser.add_argument('--learning_rate', type=float, default=0.001,
-                        help='Learning rate')
+                        help='Скорость обучения')
     parser.add_argument('--num_workers', type=int, default=4,
-                        help='Number of workers for data loading')
+                        help='Количество воркеров для загрузки данных')
     parser.add_argument('--save_dir', type=str, default='models',
-                        help='Directory to save models')
+                        help='Директория для сохранения моделей')
     parser.add_argument('--device', type=str, default='cuda' if torch.cuda.is_available() else 'cpu',
-                        help='Device to train on')
+                        help='Устройство для обучения')
     parser.add_argument('--no_tensorboard', action='store_true',
-                        help='Disable TensorBoard logging')
+                        help='Отключить логирование TensorBoard')
     
     args = parser.parse_args()
-    
-    # Check if data directory exists
+
+    # Проверить существование директории с данными
     data_dir = Path(args.data_dir)
     if not data_dir.exists():
-        print(f"Error: Data directory {data_dir} does not exist")
-        print("Please download the FER2013 dataset from:")
+        print(f"Ошибка: Директория с данными {data_dir} не существует")
+        print("Пожалуйста, скачайте датасет FER2013 с:")
         print("https://www.kaggle.com/datasets/msambare/fer2013")
-        print("And extract it to the data directory")
+        print("И распакуйте его в директорию data")
         return
     
-    print(f"Using device: {args.device}")
-    print(f"Data directory: {args.data_dir}")
-    print(f"Model type: {args.model_type}")
-    print(f"Batch size: {args.batch_size}")
-    print(f"Number of epochs: {args.num_epochs}")
+    print(f"Используемое устройство: {args.device}")
+    print(f"Директория с данными: {args.data_dir}")
+    print(f"Тип модели: {args.model_type}")
+    print(f"Размер батча: {args.batch_size}")
+    print(f"Количество эпох: {args.num_epochs}")
     print("-" * 50)
-    
-    # Get data loaders
-    print("Loading data...")
+
+    # Получить загрузчики данных
+    print("Загрузка данных...")
     train_loader, test_loader = get_data_loaders(
         data_dir=args.data_dir,
         batch_size=args.batch_size,
         num_workers=args.num_workers
     )
-    
-    # Create model
-    print("Creating model...")
+
+    # Создать модель
+    print("Создание модели...")
     model = get_model(model_type=args.model_type, num_classes=7)
-    
-    # Train model
-    print("Starting training...")
+
+    # Обучить модель
+    print("Начало обучения...")
     train_model(
         model=model,
         train_loader=train_loader,
@@ -71,9 +71,9 @@ def main():
         save_dir=args.save_dir,
         use_tensorboard=not args.no_tensorboard
     )
-    
-    print("Training completed!")
-    print(f"Models saved to: {args.save_dir}")
+
+    print("Обучение завершено!")
+    print(f"Модели сохранены в: {args.save_dir}")
 
 
 if __name__ == '__main__':

@@ -238,8 +238,7 @@ def get_model(model_type='standard', num_classes=7, dropout=0.5, **kwargs):
     Получить модель по типу.
     
     Аргументы:
-        model_type: 'standard', 'lite', 'resnet18', 'resnet34', 'resnet50', 
-                   'efficientnet_b0', 'efficientnet_b1', 'efficientnet_b2'
+        model_type: 'standard', 'lite', 'resnet18', 'resnet34', 'resnet50', 'efficientnet_b0', 'efficientnet_b1', 'efficientnet_b2'
         num_classes: Количество классов эмоций
         dropout: Коэффициент dropout
         **kwargs: Дополнительные параметры, специфичные для модели

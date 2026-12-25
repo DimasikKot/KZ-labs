@@ -66,9 +66,9 @@ class FER2013Dataset(Dataset):
     def __len__(self):
         return len(self.samples)
     
-    def __getitem__(self, idx):
-        img_path = self.samples[idx]
-        label = self.labels[idx]
+    def __getitem__(self, index):
+        img_path = self.samples[index]
+        label = self.labels[index]
         
         # Загружаем изображение
         image = Image.open(img_path).convert('L')  # Конвертируем в оттенки серого

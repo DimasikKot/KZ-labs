@@ -48,15 +48,15 @@ class TrainingApp:
         )
         title_label.grid(row=0, column=0, pady=(0, 20))
         
-        # Settings frame
+        # Фрейм настроек
         settings_frame = ttk.LabelFrame(main_frame, text="Параметры", padding="10")
         settings_frame.grid(row=1, column=0, sticky=(tk.W, tk.E, tk.N, tk.S), pady=(0, 10))
         
-        # Data settings
+        # Настройки данных
         data_frame = ttk.LabelFrame(settings_frame, text="Данные", padding="10")
         data_frame.grid(row=0, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=(0, 10))
         
-        # Data split mode
+        # Режим разделения данных
         self.data_mode_var = tk.StringVar(value='percentage')
         ttk.Label(data_frame, text="Режим разделения данных:").grid(row=0, column=0, sticky=tk.W, pady=5)
         
@@ -79,7 +79,7 @@ class TrainingApp:
             command=self.toggle_data_mode
         ).grid(row=0, column=1, padx=5)
         
-        # Separate directories mode
+        # Режим отдельных директорий
         self.separate_dirs_frame = ttk.Frame(data_frame)
         self.separate_dirs_frame.grid(row=1, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=5)
         
@@ -95,9 +95,9 @@ class TrainingApp:
         test_dir_entry.grid(row=1, column=1, sticky=(tk.W, tk.E), padx=5, pady=5)
         ttk.Button(self.separate_dirs_frame, text="Обзор...", command=self.browse_test_dir).grid(row=1, column=2, padx=5, pady=5)
         
-        # Percentage split mode
+        # Режим процентного разделения
         self.percentage_frame = ttk.Frame(data_frame)
-        # Don't grid initially, will be shown based on mode
+        # Не отображать изначально, будет показан в зависимости от режима
         
         ttk.Label(self.percentage_frame, text="Папка с датасетом:").grid(row=0, column=0, sticky=tk.W, pady=5)
         self.data_dir_var = tk.StringVar(value='data')
@@ -109,21 +109,20 @@ class TrainingApp:
         self.test_split_var = tk.StringVar(value='20')
         ttk.Entry(self.percentage_frame, textvariable=self.test_split_var, width=10).grid(row=1, column=1, sticky=tk.W, padx=5, pady=5)
         
-        # Initialize with percentage mode
+        # Инициализация в режиме процента
         self.toggle_data_mode()
-        
-        # Model settings
+
+        # Настройки модели
         model_frame = ttk.LabelFrame(settings_frame, text="Модель", padding="10")
         model_frame.grid(row=1, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=(0, 10))
         
-        # Model selection
+        # Выбор модели
         ttk.Label(model_frame, text="Архитектура модели:").grid(row=0, column=0, sticky=tk.W, pady=5)
         self.model_type_var = tk.StringVar(value='standard')
         model_combo = ttk.Combobox(
             model_frame,
             textvariable=self.model_type_var,
-            values=['standard', 'lite', 'resnet18', 'resnet34', 'resnet50', 
-                   'efficientnet_b0', 'efficientnet_b1', 'efficientnet_b2'],
+            values=['standard', 'lite', 'resnet18', 'resnet34', 'resnet50', 'efficientnet_b0', 'efficientnet_b1', 'efficientnet_b2'],
             state='readonly',
             width=20
         )
@@ -134,31 +133,31 @@ class TrainingApp:
         self.dropout_var = tk.StringVar(value='0.5')
         ttk.Entry(model_frame, textvariable=self.dropout_var, width=10).grid(row=1, column=1, sticky=tk.W, padx=5, pady=5)
         
-        # Hyperparameters
+        # Гиперпараметры
         hyper_frame = ttk.LabelFrame(settings_frame, text="Гиперпараметры", padding="10")
         hyper_frame.grid(row=2, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=(0, 10))
         
-        # Epochs
+        # Эпохи
         ttk.Label(hyper_frame, text="Количество эпох:").grid(row=0, column=0, sticky=tk.W, pady=5)
         self.epochs_var = tk.StringVar(value='50')
         ttk.Entry(hyper_frame, textvariable=self.epochs_var, width=10).grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
         
-        # Batch size
+        # Размер батча
         ttk.Label(hyper_frame, text="Размер батча:").grid(row=0, column=2, sticky=tk.W, pady=5)
         self.batch_size_var = tk.StringVar(value='32')
         ttk.Entry(hyper_frame, textvariable=self.batch_size_var, width=10).grid(row=0, column=3, sticky=tk.W, padx=5, pady=5)
         
-        # Learning rate
-        ttk.Label(hyper_frame, text="Learning rate:").grid(row=1, column=0, sticky=tk.W, pady=5)
+        # Скорость обучения
+        ttk.Label(hyper_frame, text="Скорость обучения:").grid(row=1, column=0, sticky=tk.W, pady=5)
         self.lr_var = tk.StringVar(value='0.001')
         ttk.Entry(hyper_frame, textvariable=self.lr_var, width=10).grid(row=1, column=1, sticky=tk.W, padx=5, pady=5)
         
-        # Num workers
-        ttk.Label(hyper_frame, text="Workers:").grid(row=1, column=2, sticky=tk.W, pady=5)
-        self.workers_var = tk.StringVar(value='2')  # Reduced for compatibility
+        # Количество воркеров
+        ttk.Label(hyper_frame, text="Воркеры:").grid(row=1, column=2, sticky=tk.W, pady=5)
+        self.workers_var = tk.StringVar(value='2')  # Уменьшено для совместимости
         ttk.Entry(hyper_frame, textvariable=self.workers_var, width=10).grid(row=1, column=3, sticky=tk.W, padx=5, pady=5)
         
-        # Device
+        # Устройство
         ttk.Label(hyper_frame, text="Устройство:").grid(row=2, column=0, sticky=tk.W, pady=5)
         self.device_var = tk.StringVar(value='cuda' if torch.cuda.is_available() else 'cpu')
         device_combo = ttk.Combobox(
@@ -170,7 +169,7 @@ class TrainingApp:
         )
         device_combo.grid(row=2, column=1, sticky=tk.W, padx=5, pady=5)
         
-        # Save directory
+        # Директория для сохранения
         ttk.Label(hyper_frame, text="Папка для сохранения:").grid(row=2, column=2, sticky=tk.W, pady=5)
         self.save_dir_var = tk.StringVar(value='models')
         save_dir_entry = ttk.Entry(hyper_frame, textvariable=self.save_dir_var, width=20)
@@ -181,7 +180,7 @@ class TrainingApp:
         self.use_tensorboard_var = tk.BooleanVar(value=True)
         ttk.Checkbutton(hyper_frame, text="Использовать TensorBoard", variable=self.use_tensorboard_var).grid(row=3, column=0, columnspan=2, sticky=tk.W, pady=5)
         
-        # Buttons
+        # Кнопки
         button_frame = ttk.Frame(settings_frame)
         button_frame.grid(row=3, column=0, columnspan=2, pady=10)
         
@@ -202,7 +201,7 @@ class TrainingApp:
         )
         self.stop_button.grid(row=0, column=1, padx=5)
         
-        # Log frame
+        # Фрейм лога
         log_frame = ttk.LabelFrame(main_frame, text="Лог обучения", padding="10")
         log_frame.grid(row=2, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
         main_frame.rowconfigure(2, weight=1)
@@ -213,31 +212,31 @@ class TrainingApp:
         log_frame.rowconfigure(0, weight=1)
     
     def browse_data_dir(self):
-        """Browse for data directory."""
+        """Выбрать папку с датасетом."""
         directory = filedialog.askdirectory(title="Выберите папку с датасетом")
         if directory:
             self.data_dir_var.set(directory)
     
     def browse_train_dir(self):
-        """Browse for train directory."""
+        """Выбрать папку с тренировочными данными."""
         directory = filedialog.askdirectory(title="Выберите папку с тренировочными данными")
         if directory:
             self.train_dir_var.set(directory)
     
     def browse_test_dir(self):
-        """Browse for test directory."""
+        """Выбрать папку с тестовыми данными."""
         directory = filedialog.askdirectory(title="Выберите папку с тестовыми данными")
         if directory:
             self.test_dir_var.set(directory)
     
     def browse_save_dir(self):
-        """Browse for save directory."""
+        """Выбрать папку для сохранения моделей."""
         directory = filedialog.askdirectory(title="Выберите папку для сохранения моделей")
         if directory:
             self.save_dir_var.set(directory)
     
     def toggle_data_mode(self):
-        """Toggle between separate directories and percentage split modes."""
+        """Переключение между режимами отдельных папок и процентного разделения."""
         mode = self.data_mode_var.get()
         
         if mode == 'separate':
@@ -248,11 +247,11 @@ class TrainingApp:
             self.percentage_frame.grid(row=1, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=5)
     
     def log(self, message):
-        """Add message to log."""
+        """Добавить сообщение в лог."""
         self.log_queue.put(message)
     
     def update_log(self):
-        """Update log from queue."""
+        """Обновить лог из очереди."""
         try:
             while True:
                 message = self.log_queue.get_nowait()
@@ -266,8 +265,8 @@ class TrainingApp:
         self.root.after(100, self.update_log)
     
     def start_training(self):
-        """Start training in a separate thread."""
-        # Validate inputs
+        """Начать обучение в отдельном потоке."""
+        # Проверить вводимые данные
         try:
             data_mode = self.data_mode_var.get()
             model_type = self.model_type_var.get()
@@ -279,8 +278,8 @@ class TrainingApp:
             device = self.device_var.get()
             save_dir = self.save_dir_var.get()
             use_tensorboard = self.use_tensorboard_var.get()
-            
-            # Validate based on data mode
+
+            # Проверить в зависимости от режима данных
             if data_mode == 'separate':
                 train_dir = self.train_dir_var.get()
                 test_dir = self.test_dir_var.get()
@@ -294,7 +293,7 @@ class TrainingApp:
                     return
             else:
                 data_dir = self.data_dir_var.get()
-                test_split = float(self.test_split_var.get()) / 100  # Convert percentage to fraction
+                test_split = float(self.test_split_var.get()) / 100  # Преобразовать процент в дробь
                 
                 if not Path(data_dir).exists():
                     messagebox.showerror("Ошибка", f"Папка с датасетом не существует: {data_dir}")
@@ -313,24 +312,24 @@ class TrainingApp:
                 return
             
             if lr <= 0:
-                messagebox.showerror("Ошибка", "Learning rate должен быть положительным")
+                messagebox.showerror("Ошибка", "Скорость обучения должна быть положительной")
                 return
             
         except ValueError as e:
             messagebox.showerror("Ошибка", f"Неверный формат ввода: {e}")
             return
-        
-        # Disable start button, enable stop button
+
+        # Отключить кнопку старта, включить кнопку остановки
         self.start_button.config(state=tk.DISABLED)
         self.stop_button.config(state=tk.NORMAL)
         self.stop_training = False
-        
-        # Clear log
+
+        # Очистить лог
         self.log_text.config(state=tk.NORMAL)
         self.log_text.delete(1.0, tk.END)
         self.log_text.config(state=tk.DISABLED)
-        
-        # Start training thread
+
+        # Запустить поток обучения
         if data_mode == 'separate':
             self.training_thread = threading.Thread(
                 target=self.run_training_separate,
@@ -345,19 +344,19 @@ class TrainingApp:
         self.training_thread.start()
     
     def run_training_separate(self, train_dir, test_dir, model_type, dropout, epochs, batch_size, lr, workers, device, save_dir, use_tensorboard):
-        """Run training in background thread with separate directories."""
+        """Запустить обучение в фоновом потоке с отдельными директориями."""
         try:
-            self.log("Начинаем обучение...")
-            self.log(f"Train директория: {train_dir}")
-            self.log(f"Test директория: {test_dir}")
+            self.log("Запускаем обучение...")
+            self.log(f"Директория обучения: {train_dir}")
+            self.log(f"Директория тестирования: {test_dir}")
             self.log(f"Модель: {model_type}")
             self.log(f"Эпохи: {epochs}")
             self.log(f"Размер батча: {batch_size}")
-            self.log(f"Learning rate: {lr}")
+            self.log(f"Скорость обучения: {lr}")
             self.log(f"Устройство: {device}")
             self.log("-" * 50)
-            
-            # Get data loaders
+
+            # Получить загрузчики данных
             self.log("Загрузка данных...")
             from src.data_loader import get_data_loaders_from_separate_dirs
             train_loader, test_loader = get_data_loaders_from_separate_dirs(
@@ -366,12 +365,12 @@ class TrainingApp:
                 batch_size=batch_size,
                 num_workers=workers
             )
-            
-            # Create model
+
+            # Создать модель
             self.log("Создание модели...")
             model = get_model(model_type=model_type, num_classes=7, dropout=dropout)
-            
-            # Train model
+
+            # Обучить модель
             self.log("Начало обучения...")
             history = train_model(
                 model=model,
@@ -394,26 +393,26 @@ class TrainingApp:
             self.log(f"Ошибка: {e}")
             import traceback
             self.log(traceback.format_exc())
-        
+
         finally:
-            # Re-enable start button, disable stop button
+            # Включить кнопку старта, отключить кнопку остановки
             self.root.after(0, lambda: self.start_button.config(state=tk.NORMAL))
             self.root.after(0, lambda: self.stop_button.config(state=tk.DISABLED))
     
     def run_training_percentage(self, data_dir, test_split, model_type, dropout, epochs, batch_size, lr, workers, device, save_dir, use_tensorboard):
-        """Run training in background thread with percentage split."""
+        """Запустить обучение в фоновом потоке с процентным разделением."""
         try:
-            self.log(f"Начинаем обучение...")
+            self.log(f"Запускаем обучение...")
             self.log(f"Датасет: {data_dir}")
             self.log(f"Размер тестовой выборки: {test_split * 100:.1f}%")
             self.log(f"Модель: {model_type}")
             self.log(f"Эпохи: {epochs}")
             self.log(f"Размер батча: {batch_size}")
-            self.log(f"Learning rate: {lr}")
+            self.log(f"Скорость обучения: {lr}")
             self.log(f"Устройство: {device}")
             self.log("-" * 50)
-            
-            # Get data loaders
+
+            # Получить загрузчики данных
             self.log("Загрузка данных...")
             from src.data_loader import get_data_loaders_single_dir_split
             train_loader, test_loader = get_data_loaders_single_dir_split(
@@ -422,12 +421,12 @@ class TrainingApp:
                 batch_size=batch_size,
                 num_workers=workers
             )
-            
-            # Create model
+
+            # Создать модель
             self.log("Создание модели...")
             model = get_model(model_type=model_type, num_classes=7, dropout=dropout)
-            
-            # Train model
+
+            # Обучить модель
             self.log("Начало обучения...")
             history = train_model(
                 model=model,
@@ -450,14 +449,14 @@ class TrainingApp:
             self.log(f"Ошибка: {e}")
             import traceback
             self.log(traceback.format_exc())
-        
+
         finally:
-            # Re-enable start button, disable stop button
+            # Включить кнопку старта, отключить кнопку остановки
             self.root.after(0, lambda: self.start_button.config(state=tk.NORMAL))
             self.root.after(0, lambda: self.stop_button.config(state=tk.DISABLED))
     
     def stop_training_fn(self):
-        """Stop training."""
+        """Остановить обучение."""
         self.stop_training = True
         self.log("Остановка обучения...")
 
