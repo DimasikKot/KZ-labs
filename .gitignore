@@ -44,7 +44,8 @@ ENV/
 # Model files
 models/*.pth
 models/logs/
-project/**/*.pth
+project/*/*.pth
+models/*/*/*.pth
 models/test/best_model.pth
 
 # Data
