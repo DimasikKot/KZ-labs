@@ -5,6 +5,7 @@
 """
 
 import os
+import re
 
 import torch
 from src.data_loader import get_data_loaders_from_separate_dirs
@@ -16,6 +17,31 @@ from torch import nn
 def log_message(message):
     """Вывод сообщения в консоль."""
     print(message)
+
+
+def model_exists(model_type, epochs, batch_size, learning_rate, dropout, save_dir):
+    """
+    Проверить, существует ли уже обученная модель с такими же параметрами.
+
+    Возвращает:
+        tuple: (exists: bool, test_acc: float or None, filename: str or None)
+    """
+    # Формируем паттерн для поиска файлов с такими же параметрами
+    # Формат: FER2013_{model}_epochs{E}_batch{B}_lr{LR}_dropout{D}_acc{A}.pth
+    pattern = f"FER2013_{model_type}_epochs{epochs}_batch{batch_size}_lr{learning_rate}_dropout{dropout}_acc.*\\.pth"
+
+    if not os.path.exists(save_dir):
+        return False, None, None
+
+    for filename in os.listdir(save_dir):
+        if re.match(pattern, filename):
+            # Извлекаем точность из имени файла
+            match = re.search(r"acc([\d.]+)\\.pth", filename)
+            if match:
+                test_acc = float(match.group(1))
+                return True, test_acc, filename
+
+    return False, None, None
 
 
 def train_single_model(
@@ -157,7 +183,7 @@ def main():
         # (32, 0.001, 0.3),
         # (32, 0.001, 0.5),
         # (32, 0.01, 0.5),
-        (64, 0.001, 0.5),
+        # (64, 0.001, 0.5),
         # (64, 0.001, 0.7),
     ]
 
@@ -179,6 +205,33 @@ def main():
     # Обучаем каждую модель с каждой конфигурацией
     for model_type in model_types:
         for batch_size, learning_rate, dropout in hyperparameter_configs:
+            # Проверяем, существует ли уже модель с такими параметрами
+            exists, test_acc, filename = model_exists(
+                model_type, epochs, batch_size, learning_rate, dropout, save_dir
+            )
+
+            if exists:
+                print(f"\n{'=' * 70}")
+                print("ПРОПУСК: Модель уже существует")
+                print(f"Модель: {model_type}")
+                print(
+                    f"Эпохи: {epochs}, Батч: {batch_size}, LR: {learning_rate}, Dropout: {dropout}"
+                )
+                print(f"Файл: {filename}")
+                print(f"Точность на тестовой выборке: {test_acc:.2f}%")
+                print(f"{'=' * 70}\n")
+
+                results.append(
+                    {
+                        "model": model_type,
+                        "batch_size": batch_size,
+                        "learning_rate": learning_rate,
+                        "dropout": dropout,
+                        "test_acc": test_acc,
+                    }
+                )
+                continue
+
             try:
                 test_acc = train_single_model(
                     model_type=model_type,
@@ -228,12 +281,15 @@ def main():
         )
 
     print(f"\n{'=' * 70}")
-    print("Лучшая модель:")
-    best = results_sorted[0]
-    print(
-        f"{best['model']} - batch_size={best['batch_size']}, lr={best['learning_rate']}, "
-        f"dropout={best['dropout']}, accuracy={best['test_acc']:.2f}%"
-    )
+    if results_sorted:
+        print("Лучшая модель:")
+        best = results_sorted[0]
+        print(
+            f"{best['model']} - batch_size={best['batch_size']}, lr={best['learning_rate']}, "
+            f"dropout={best['dropout']}, accuracy={best['test_acc']:.2f}%"
+        )
+    else:
+        print("Нет результатов для сравнения")
     print(f"{'=' * 70}\n")
 
 
