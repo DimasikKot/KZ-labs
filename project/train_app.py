@@ -155,7 +155,7 @@ class TrainingApp:
         
         # Num workers
         ttk.Label(hyper_frame, text="Workers:").grid(row=1, column=2, sticky=tk.W, pady=5)
-        self.workers_var = tk.StringVar(value='4')
+        self.workers_var = tk.StringVar(value='2')  # Reduced for compatibility
         ttk.Entry(hyper_frame, textvariable=self.workers_var, width=10).grid(row=1, column=3, sticky=tk.W, padx=5, pady=5)
         
         # Device

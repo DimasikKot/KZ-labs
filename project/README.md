@@ -150,10 +150,10 @@ The project includes multiple model architectures:
 - ~1.5M parameters
 
 #### Lite Model (EmotionCNNLite)
-- 4 convolutional layers with batch normalization
-- 2 max pooling layers
-- 2 fully connected layers with dropout
-- ~0.5M parameters
+- 5 convolutional layers with batch normalization
+- 3 max pooling layers
+- 3 fully connected layers with dropout
+- ~1M parameters
 
 ### Pretrained Models
 
