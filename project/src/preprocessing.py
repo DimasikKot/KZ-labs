@@ -9,7 +9,7 @@ def preprocess_face(image, target_size=(48, 48)):
     Предобработка изображения лица для распознавания эмоций.
 
     Аргументы:
-        image: Входное изображение (numpy array или PIL Image)
+        image: Входное изображение (NumPy array или PIL Image)
         target_size: Целевой размер выходного изображения
 
     Возвращает:
@@ -46,7 +46,7 @@ def denormalize_image(tensor):
         tensor: Нормализованный тензор изображения
 
     Возвращает:
-        Денормализованный numpy array
+        Денормализованный NumPy array
     """
     # Конвертируем в numpy
     image = tensor.squeeze().cpu().numpy()
